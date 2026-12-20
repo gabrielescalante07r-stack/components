@@ -1,4 +1,3 @@
-<script>
 (() => {
   const CONFIG = {
     wall: "#E4E3E0",
@@ -1050,4 +1049,3 @@
   }
   requestAnimationFrame(loop);
 })();
-</script>
