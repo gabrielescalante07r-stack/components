@@ -16,7 +16,7 @@
     petalMotion: 1.0,
     idleStrokes: true,
     iridescence: 0.4,
-    iridMode: "rainbow",
+    iridMode: "custom",
     iridColors: ["#893941", "#CB7885", "#D4D994", "#5E6623"],
     grain: 0.5,
     veins: 1.0,
