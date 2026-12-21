@@ -1,7 +1,14 @@
 (() => {
-  // Opcional: para que solo salga UNA vez por sesión, quita los "//" de las 2 líneas de abajo:
-  // if (sessionStorage.getItem("bloomelIntroShown")) return;
-  // sessionStorage.setItem("bloomelIntroShown", "true");
+  // true = la intro sale una sola vez por sesión. Ponlo en false mientras haces pruebas.
+  const SOLO_UNA_VEZ = true;
+
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (SOLO_UNA_VEZ) {
+    try {
+      if (sessionStorage.getItem("bloomelIntroShown")) return;
+      sessionStorage.setItem("bloomelIntroShown", "true");
+    } catch {}
+  }
 
   // 1. Inyectar CSS
   const style = document.createElement("style");
@@ -20,7 +27,7 @@
       width: 100%;
       height: 50.5%;
       background-color: #E4E3E0;
-      transition: transform 0.85s cubic-bezier(0.76, 0, 0.24, 1);
+      transition: transform 0.85s cubic-bezier(0.76, 0, 0.24, 1) 0.3s;
       z-index: 2;
       will-change: transform;
     }
@@ -105,27 +112,23 @@
   document.documentElement.style.overflow = "hidden";
   let stopped = false;
 
-  setTimeout(() => {
+  function abrir() {
     wrapper.classList.add("is-open");
     wrapper.style.pointerEvents = "none";
     document.documentElement.style.overflow = prevOverflow;
-
     setTimeout(() => {
       stopped = true;
       wrapper.remove();
       style.remove();
-    }, 900);
-  }, 2400);
+    }, 1200);
+  }
+  // Respaldo por si WebGL falla. Se reprograma al dibujar el primer cuadro.
+  let timer = setTimeout(abrir, 4000);
 
   // 4. Shader WebGL2 de la Camelia
   const CONFIG = {
-    layout: "single",
     wall: "#E4E3E0",
     shadow: "#8B8A90",
-    center: "#F6C12C",
-    flowerSize: 1.0,
-    density: 0.9,
-    seed: 7,
     depth: 1.2,
     lightAngle: 135,
     lightHeight: 50,
@@ -429,65 +432,6 @@
       outColor = vec4(n.xy * 0.5 + 0.5, vH, 0.0);
   }`;
 
-  const DISC_VERT = `#version 300 es
-  precision highp float;
-  layout(location = 0) in vec2 aPolar;
-  layout(location = 1) in vec4 iA;
-  layout(location = 2) in vec4 iB;
-  layout(location = 4) in vec4 iD;
-  ${FLOWER_COMMON}
-  out vec2 vL; out float vH; out vec4 vP; out float vScale; out float vTint;
-  void main() {
-      vec2 c = flowerCentre(iA, iD);
-      float R = iA.z;
-      if (offScreen(c, R * 0.5 + 0.05)) {
-          vL = vec2(0.0); vH = 0.0; vP = vec4(0.0); vScale = 0.0; vTint = 0.0;
-          gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;
-      }
-      float bloomed = sceneBloom(iD.w);
-      float grow = smoothstep(0.0, 0.6, bloomed);
-      vec3 fw = flowerWind(iA, iD);
-      float stripped = min(fw.x + fw.y + fw.z + 0.08, 0.80);
-      float gone = smoothstep(stripped, stripped + 0.18, windNow());
-      float rc = iB.x * (1.0 - 0.4 * gone);
-      float rn = aPolar.x;
-      vec2 l = vec2(cos(aPolar.y), sin(aPolar.y)) * rn;
-      float dome = sqrt(max(1.0 - rn * rn, 0.0));
-      float z = 0.095 + rc * 0.55 * dome - 0.028 * exp(-rn * rn / 0.07);
-      vec3 p = toCanvas(l * rc, z, c, R, iA.w, iD);
-      p.x += gone * gone * 0.04;
-      float stay = clearing(c, R);
-      float zs = raise(p.xy, grow) * smoothstep(0.0, 0.7, stay) * (1.0 - gone);
-      p.z *= zs;
-      vTint = smoothstep(0.8, 1.0, bloomed) * smoothstep(0.3, 0.8, stay);
-      vL = l; vH = p.z / uHM; vP = vec4(rc, iB.y, iB.z, zs); vScale = R;
-      gl_Position = project(p);
-  }`;
-
-  const DISC_FRAG = `#version 300 es
-  precision highp float;
-  in vec2 vL; in float vH; in vec4 vP; in float vScale; in float vTint;
-  out vec4 outColor;
-  uniform float uHM; uniform float uResY;
-  const float PI = 3.14159265359;
-  void main() {
-      float rc = vP.x; float zs = vP.w;
-      float rr = min(length(vL), 0.999);
-      vec2 rdir = vL / max(rr, 1e-4);
-      float dome = sqrt(1.0 - rr * rr);
-      float dz = -0.55 * rr / max(dome, 0.22) + 0.028 * (2.0 * rr / 0.07) * exp(-rr * rr / 0.07) / rc;
-      float count = vP.z;
-      float spacing = rc * sqrt(PI / count);
-      float sI = rr * rr * count;
-      float th = atan(vL.y, vL.x) + vP.y;
-      float b = (0.5 + 0.5 * cos(13.0 * th + 0.21639 * sI))
-              * (0.5 + 0.5 * cos(21.0 * th - 0.13376 * sI));
-      float bump = b * 0.30 * spacing * smoothstep(0.0, 0.3, rr) * pow(dome, 0.35);
-      vec2 gb = vec2(dFdx(bump), dFdy(bump)) * uResY * vScale;
-      vec3 n = normalize(vec3(-(rdir * dz + gb) * zs, 1.0));
-      outColor = vec4(n.xy * 0.5 + 0.5, vH + bump * vScale * zs / uHM, vTint);
-  }`;
-
   const FLOW_FRAG = `#version 300 es
   precision highp float;
   in vec2 vUv; out vec4 outColor;
@@ -582,7 +526,7 @@
   uniform sampler2D tFlow; uniform sampler2D tG; uniform sampler2D tAir;
   uniform float uAirOn; uniform vec2 uRes; uniform float uDpr; uniform float uScroll;
   uniform float uIrid; uniform float uIridCount; uniform vec3 uIridColors[4];
-  uniform vec3 uIridMean; uniform float uSceneOn; uniform vec4 uCenter;
+  uniform vec3 uIridMean; uniform float uSceneOn;
   uniform float uGrain; uniform float uHM; uniform float uUnit;
   uniform vec3 uWall; uniform vec3 uShadow; uniform vec3 uLight;
   const float TAU = 6.28318530718;
@@ -615,10 +559,9 @@
       vec2 asp = vec2(uRes.x / uRes.y, 1.0);
       vec4 flow = texture(tFlow, vUv);
       float e = clamp(flow.a, 0.0, 1.0);
-      float lit = 1.0; float tint = 0.0; vec3 n = vec3(0.0, 0.0, 1.0);
+      float lit = 1.0; vec3 n = vec3(0.0, 0.0, 1.0);
       if (e > 0.002 || uSceneOn > 0.5) {
           vec4 g = texture(tG, vUv);
-          tint = g.a;
           n.xy = g.rg * 2.0 - 1.0;
           n.z = sqrt(max(1.0 - dot(n.xy, n.xy), 0.0));
           float h0 = g.b * uHM;
@@ -672,12 +615,6 @@
       }
       vec3 col = mix(uShadow, uWall, pow(min(lit, 1.0), 0.9));
       col += (vec3(1.0) - uWall) * (1.0 - exp(-max(lit - 1.0, 0.0) * 2.6));
-      if (tint > 0.001) {
-          vec3 deep = uCenter.rgb * mix(uShadow / max(uWall, vec3(0.05)), vec3(0.62), 0.5);
-          vec3 centre = mix(deep, uCenter.rgb, pow(min(lit, 1.0), 0.9));
-          centre += (vec3(1.0) - uCenter.rgb) * 0.35 * (1.0 - exp(-max(lit - 1.0, 0.0) * 2.6));
-          col = mix(col, centre, tint * uCenter.a);
-      }
       if (uIrid > 0.001 && e > 0.002) {
           float steep = smoothstep(0.92, 0.35, n.z);
           float dark = smoothstep(0.80, 0.40, lit) * 0.2;
@@ -728,80 +665,27 @@
   }
   const layoutUnit = (aspect) => Math.min(1, Math.max(0.3, aspect * 0.9));
 
-  function plantGarden(aspect, pixelHeight, opts) {
-    const unit = layoutUnit(aspect);
-    const size = Math.max(0.3, opts.flowerSize) * unit;
-    const dens = Math.min(1, Math.max(0, opts.density));
-    const single = opts.layout === "single";
-    const rowsBase = [5.2, 3.7, 2.6];
-    const radiusFactor = [0.64, 0.6, 0.57];
-    const presence = [0.25 + 0.75 * dens, 0.1 + 0.8 * dens, 0.85 * dens];
-    const zRange = [[0.003, 0.008], [0.018, 0.026], [0.04, 0.052]];
-    const layers = [];
-    for (let l = 0; l < 3; l++) {
-      const ny = Math.max(1, Math.round(rowsBase[l] / size));
-      const nx = Math.max(1, Math.round(ny * aspect));
-      const cw = aspect / nx, ch = 1 / ny;
-      const list = [];
-      for (let j = 0; j < ny; j++) {
-        for (let i = 0; i < nx; i++) {
-          const seed = ((Math.round(opts.seed) + 224) * 7919 + l * 104729 + j * 1299709 + i * 15485863) | 0;
-          const rnd = mulberry32(seed);
-          const present = rnd() <= presence[l];
-          const stagger = (j % 2) * 0.5;
-          const x = (i + 0.5 + stagger + (rnd() - 0.5) * 0.5) * cw;
-          const y = (j + 0.5 + (rnd() - 0.5) * 0.5) * ch;
-          const R = Math.min(cw, ch) * radiusFactor[l] * (0.78 + 0.34 * rnd());
-          list.push({
-            x: ((x % aspect) + aspect) % aspect, y, R,
-            z: (zRange[l][0] + (zRange[l][1] - zRange[l][0]) * rnd()) * unit,
-            rot: rnd() * Math.PI * 2, petals: Math.round(9 + 4 * rnd()),
-            tilt: rnd() * Math.PI * 2, squash: 0.8 + 0.2 * rnd(),
-            disc: 0.19 + 0.06 * rnd(), phase: rnd(), seed, keep: present
-          });
-        }
-      }
-      layers.push(single ? [] : list);
-    }
-    if (single) layers[2] = [{ x: aspect / 2, y: 0.5, R: 0.44 * Math.min(1, aspect), z: 0.01, rot: 0.3, tilt: 0, squash: 1, phase: 0.5, seed: 991, keep: true }];
-    const wrap = (d, p) => d - p * Math.round(d / p);
-    const covered = (f, upper) => upper.some(u => {
-      if (!u.keep) return false;
-      const dx = wrap(f.x - u.x, aspect), dy = wrap(f.y - u.y, 1);
-      return Math.sqrt(dx * dx + dy * dy) < u.R * 0.95 + f.R * 0.22;
-    });
-    for (const f of layers[1]) if (f.keep && covered(f, layers[2])) f.keep = false;
-    for (const f of layers[0]) if (f.keep && (covered(f, layers[2]) || covered(f, layers[1]))) f.keep = false;
-
-    const petals = [], discs = [];
-    for (const list of layers) {
-      for (const f of list) {
-        if (!f.keep) continue;
-        const xs = [f.x];
-        if (!single && f.x < f.R * 1.1) xs.push(f.x + aspect);
-        if (!single && f.x > aspect - f.R * 1.1) xs.push(f.x - aspect);
-        const rnd = mulberry32(f.seed ^ 0x5bd1e995);
-        const RINGS = [[9, 1.00, 0.36, 0.0], [8, 0.88, 0.34, 0.14], [8, 0.75, 0.29, 0.28], [7, 0.62, 0.25, 0.42], [6, 0.49, 0.20, 0.58], [5, 0.37, 0.16, 0.74], [4, 0.27, 0.12, 0.88]];
-        const perPetal = [];
-        let turn = f.rot;
-        for (const [n, L, W, rn] of RINGS) {
-          turn += Math.PI / n + (rnd() - 0.5) * 0.4;
-          for (let k = 0; k < n; k++) {
-            const r = [rnd(), rnd(), rnd(), rnd()];
-            const angle = turn + ((k + (r[0] - 0.5) * 0.25) * Math.PI * 2) / n;
-            perPetal.push([angle, L * (0.94 + 0.1 * r[1]), W * (0.92 + 0.16 * r[2]), rn, r[0], r[1], r[2], r[3]]);
-          }
-        }
-        for (let i = 0; i < 46; i++) {
-          const r = [rnd(), rnd(), rnd(), rnd()];
-          perPetal.push([i * 2.399963, 0.07 + 0.15 * Math.sqrt((i + 0.5) / 46), 0.010, 2, r[0], r[1], r[2], r[3]]);
-        }
-        for (const x of xs) {
-          for (const p of perPetal) petals.push(x, f.y, f.R, f.z, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], f.tilt, f.squash, 0, f.phase);
-        }
+  function plantGarden(aspect) {
+    const f = { x: aspect / 2, y: 0.5, R: 0.44 * Math.min(1, aspect), z: 0.01, rot: 0.3, tilt: 0, squash: 1, phase: 0.5, seed: 991 };
+    const rnd = mulberry32(f.seed ^ 0x5bd1e995);
+    const RINGS = [[9, 1.00, 0.36, 0.0], [8, 0.88, 0.34, 0.14], [8, 0.75, 0.29, 0.28], [7, 0.62, 0.25, 0.42], [6, 0.49, 0.20, 0.58], [5, 0.37, 0.16, 0.74], [4, 0.27, 0.12, 0.88]];
+    const perPetal = [];
+    let turn = f.rot;
+    for (const [n, L, W, rn] of RINGS) {
+      turn += Math.PI / n + (rnd() - 0.5) * 0.4;
+      for (let k = 0; k < n; k++) {
+        const r = [rnd(), rnd(), rnd(), rnd()];
+        const angle = turn + ((k + (r[0] - 0.5) * 0.25) * Math.PI * 2) / n;
+        perPetal.push([angle, L * (0.94 + 0.1 * r[1]), W * (0.92 + 0.16 * r[2]), rn, r[0], r[1], r[2], r[3]]);
       }
     }
-    return { petals: new Float32Array(petals), petalCount: petals.length / 16, discs: new Float32Array(discs), discCount: discs.length / 16 };
+    for (let i = 0; i < 46; i++) {
+      const r = [rnd(), rnd(), rnd(), rnd()];
+      perPetal.push([i * 2.399963, 0.07 + 0.15 * Math.sqrt((i + 0.5) / 46), 0.010, 2, r[0], r[1], r[2], r[3]]);
+    }
+    const petals = [];
+    for (const p of perPetal) petals.push(f.x, f.y, f.R, f.z, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], f.tilt, f.squash, 0, f.phase);
+    return { petals: new Float32Array(petals), petalCount: petals.length / 16 };
   }
 
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false });
@@ -809,8 +693,7 @@
 
   const opts = CONFIG;
   const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
-  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const FLOW_SIZE = 256, SPRING_SIZE = 128, PETAL_ROWS = coarse ? 12 : 16, PETAL_COLS = coarse ? 10 : 16, DISC_RINGS = 6, DISC_SEGMENTS = 28;
+  const FLOW_SIZE = 256, SPRING_SIZE = 128, PETAL_ROWS = coarse ? 12 : 16, PETAL_COLS = coarse ? 10 : 16;
 
   const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const program = (v, f) => {
@@ -864,26 +747,6 @@
   const petalInstances = gl.createBuffer();
   instanceAttribs(petalInstances, [1, 2, 3, 4]);
 
-  const dv = [0, 0], di = [];
-  for (let r = 1; r <= DISC_RINGS; r++) {
-    const rad = Math.sin((r / DISC_RINGS) * Math.PI / 2);
-    for (let s = 0; s < DISC_SEGMENTS; s++) dv.push(rad, (s / DISC_SEGMENTS) * Math.PI * 2);
-  }
-  for (let s = 0; s < DISC_SEGMENTS; s++) di.push(0, 1 + s, 1 + ((s + 1) % DISC_SEGMENTS));
-  for (let r = 1; r < DISC_RINGS; r++) for (let s = 0; s < DISC_SEGMENTS; s++) {
-    const a = 1 + (r - 1) * DISC_SEGMENTS + s, a2 = 1 + (r - 1) * DISC_SEGMENTS + ((s + 1) % DISC_SEGMENTS);
-    const b = a + DISC_SEGMENTS, b2 = a2 + DISC_SEGMENTS;
-    di.push(a, b, a2, a2, b, b2);
-  }
-  const discVao = gl.createVertexArray();
-  gl.bindVertexArray(discVao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dv), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(di), gl.STATIC_DRAW);
-  const discInstances = gl.createBuffer();
-  instanceAttribs(discInstances, [1, 2, 4]);
   gl.bindVertexArray(null);
 
   const fbo = gl.createFramebuffer();
@@ -905,14 +768,15 @@
   gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
 
   const progPetal = program(PETAL_VERT, PETAL_FRAG);
-  const progDisc = program(DISC_VERT, DISC_FRAG);
   const progFlow = program(QUAD_VERT, FLOW_FRAG);
   const progSpring = program(QUAD_VERT, SPRING_FRAG);
-  const QUAL = coarse ? "#define SH_K 2\n#define SH_N 7\n#define AO_D 6\n" : "#define SH_K 3\n#define SH_N 8\n#define AO_D 8\n";
+  const QUAL = "#define SH_K 2\n#define SH_N 6\n#define AO_D 6\n";
   const progComposite = program(QUAD_VERT, COMPOSITE_FRAG.replace("precision highp float;", "precision highp float;\n" + QUAL));
+  const linked = [progPetal, progFlow, progSpring, progComposite].every(x => gl.getProgramParameter(x.p, gl.LINK_STATUS));
+  if (!linked) { canvas.style.display = "none"; return; }
 
   let gFbo = null, gColor = null, gDepth = null, gResolveFbo = null, gTex = null, gW = 0, gH = 0, gFloat = false;
-  let petalCount = 0, discCount = 0, layoutAspect = 0, layoutWidth = 0, cssW = 0, cssH = 0, dpr = 1, quality = 1;
+  let petalCount = 0, layoutAspect = 0, layoutWidth = 0, cssW = 0, cssH = 0, dpr = 1, quality = 1;
   let flowRead = 0, springRead = 0;
 
   function sizeGBuffer(w, h) {
@@ -949,10 +813,9 @@
     if (canvas.width < 8 || canvas.height < 8) return;
     layoutAspect = canvas.width / canvas.height;
     layoutWidth = canvas.width;
-    const garden = plantGarden(layoutAspect, Math.round(cssH * fullDpr(cssW, cssH)), opts);
-    petalCount = garden.petalCount; discCount = garden.discCount;
+    const garden = plantGarden(layoutAspect);
+    petalCount = garden.petalCount;
     gl.bindBuffer(gl.ARRAY_BUFFER, petalInstances); gl.bufferData(gl.ARRAY_BUFFER, garden.petals, gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, discInstances); gl.bufferData(gl.ARRAY_BUFFER, garden.discs, gl.STATIC_DRAW);
   }
   function resize() {
     const r = host.getBoundingClientRect();
@@ -974,7 +837,6 @@
   }
   const wallRGB = hexToRgb(opts.wall);
   const shadowRGB = hexToRgb(opts.shadow);
-  const centerRGB = [...hexToRgb(opts.center), 1];
   const iridColors = opts.iridMode === "custom" ? opts.iridColors.slice(0, 4) : [];
   const iridRGB = new Float32Array(12);
   const iridMean = [0, 0, 0];
@@ -995,11 +857,13 @@
     if (!pointerActive) { mouse.x = prev.x = target.x; mouse.y = prev.y = target.y; speed = 0; }
     pointerActive = true; pointerSeen = true;
   }
-  window.addEventListener("pointermove", onPointerMove, { passive: true });
-  window.addEventListener("pointerdown", onPointerMove, { passive: true });
-  window.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") pointerActive = false; }, { passive: true });
-  window.addEventListener("blur", () => { pointerActive = false; });
-  window.addEventListener("resize", resize);
+  const ac = new AbortController();
+  const listen = { passive: true, signal: ac.signal };
+  window.addEventListener("pointermove", onPointerMove, listen);
+  window.addEventListener("pointerdown", onPointerMove, listen);
+  window.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") pointerActive = false; }, listen);
+  window.addEventListener("blur", () => { pointerActive = false; }, listen);
+  window.addEventListener("resize", resize, listen);
   const ro = new ResizeObserver(resize);
   ro.observe(host);
 
@@ -1029,7 +893,7 @@
   }
   function updateGhost(dt) {
     ghost.px = ghost.x; ghost.py = ghost.y;
-    if (!opts.idleStrokes || reducedMotion) { ghost.on = false; ghost.x = ghost.y = -1; return; }
+    if (!opts.idleStrokes) { ghost.on = false; ghost.x = ghost.y = -1; return; }
     if (!ghost.on) { ghost.wait -= dt; ghost.x = ghost.y = -1; if (ghost.wait <= 0) newStroke(); return; }
     const seg = ghost.segs[ghost.index]; ghost.t += dt;
     const x = Math.min(1, ghost.t / seg.dur); let p = 1;
@@ -1043,15 +907,14 @@
   }
 
   resize();
-  let last = 0, time = 0;
+  let last = 0, time = 0, firstFrame = true;
   function drawQuad() { gl.bindVertexArray(quadVao); gl.drawArrays(gl.TRIANGLES, 0, 3); }
 
   function loop(now) {
     if (stopped) {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerdown", onPointerMove);
-      window.removeEventListener("resize", resize);
+      ac.abort();
       ro.disconnect();
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
       return;
     }
     requestAnimationFrame(loop);
@@ -1079,7 +942,7 @@
     }
 
     const falloff = opts.radius * 0.5 * unit;
-    const motion = reducedMotion ? 0 : opts.petalMotion;
+    const motion = opts.petalMotion;
 
     {
       const write = 1 - flowRead;
@@ -1150,15 +1013,9 @@
       gl.uniform1f(progPetal.u("uBloom"), opts.bloom);
       gl.uniform1f(progPetal.u("uMotion"), motion);
       gl.uniform1f(progPetal.u("uLayer"), 0);
-      gl.uniform1f(progPetal.u("uFlutter"), reducedMotion ? 0 : 1);
+      gl.uniform1f(progPetal.u("uFlutter"), 1);
       gl.bindVertexArray(petalVao);
       gl.drawElementsInstanced(gl.TRIANGLES, pi.length, gl.UNSIGNED_SHORT, 0, petalCount);
-    }
-    if (discCount) {
-      geom(progDisc);
-      gl.uniform1f(progDisc.u("uResY"), gH);
-      gl.bindVertexArray(discVao);
-      gl.drawElementsInstanced(gl.TRIANGLES, di.length, gl.UNSIGNED_SHORT, 0, discCount);
     }
     gl.disable(gl.DEPTH_TEST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, gFbo);
@@ -1181,7 +1038,6 @@
     gl.uniform3fv(progComposite.u("uIridColors[0]"), iridRGB);
     gl.uniform3f(progComposite.u("uIridMean"), iridMean[0], iridMean[1], iridMean[2]);
     gl.uniform1f(progComposite.u("uSceneOn"), 1);
-    gl.uniform4f(progComposite.u("uCenter"), centerRGB[0], centerRGB[1], centerRGB[2], 1);
     gl.uniform1f(progComposite.u("uGrain"), opts.grain);
     gl.uniform1f(progComposite.u("uHM"), hm);
     gl.uniform1f(progComposite.u("uUnit"), unit);
@@ -1189,6 +1045,14 @@
     gl.uniform3f(progComposite.u("uShadow"), shadowRGB[0], shadowRGB[1], shadowRGB[2]);
     gl.uniform3f(progComposite.u("uLight"), light[0], light[1], light[2]);
     drawQuad();
+
+    if (firstFrame) {
+      firstFrame = false;
+      if (!wrapper.classList.contains("is-open")) {
+        clearTimeout(timer);
+        timer = setTimeout(abrir, 2400);
+      }
+    }
   }
   requestAnimationFrame(loop);
 })();
