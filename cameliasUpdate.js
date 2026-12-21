@@ -15,9 +15,9 @@
     bloom: 0.8,
     petalMotion: 1.0,
     idleStrokes: true,
-    iridescence: 0.4,
+    iridescence: 0.35,
     iridMode: "custom",
-    iridColors: ["#893941", "#CB7885", "#D4D994", "#5E6623"],
+    iridColors: ["#D4D994", "#A3AE5B", "#7A7F45", "#5E6623"],
     grain: 0.5,
     veins: 1.0,
     crinkle: 1.0
