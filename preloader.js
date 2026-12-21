@@ -4,7 +4,7 @@
   const DURACION_MINIMA = 2800; // ms del 0 al 100
   const DURACION_MAXIMA = 8000; // ms: no espera la carga más que esto
   const COLOR = "#5E6623";
-  const LOGO = "https://static.wixstatic.com/shapes/f0324d_369ffaeae35d47cb8a0765d7aa01edd2.svg";
+  const LOGO = "https://static.wixstatic.com/shapes/f0324d_6af8706068ab4f228ed716fcdf535918.svg";
 
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (SOLO_UNA_VEZ) {
