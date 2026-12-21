@@ -3,6 +3,7 @@
   const SOLO_UNA_VEZ = true;
   const DURACION_MINIMA = 2800; // ms del 0 al 100
   const DURACION_MAXIMA = 8000; // ms: no espera la carga más que esto
+  const COLOR = "#5E6623";
   const LOGO = "https://static.wixstatic.com/shapes/f0324d_369ffaeae35d47cb8a0765d7aa01edd2.svg";
 
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -29,7 +30,7 @@
     fade: 1.0,
     bloom: 0.8,
     petalMotion: 1.0,
-    idleStrokes: true,
+    idleStrokes: false,
     iridescence: 0.4,
     iridMode: "rainbow",
     iridColors: ["#F08A1A", "#A8EA00", "#5FE88A", "#EA5C7A"],
@@ -47,9 +48,12 @@
     #bl-pre.fuera { opacity: 0; pointer-events: none; }
     #bl-host, #bl-flor { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     #bl-logo, #bl-num { position: absolute; left: 50%; transform: translateX(-50%); }
-    #bl-logo { bottom: calc(50% + var(--r) + 12px); width: clamp(140px, 22vw, 240px); max-height: calc(50% - var(--r) - 24px); }
+    #bl-logo { bottom: calc(50% + var(--r) + 20px); width: min(86vw, 540px); height: min(220px, calc(50% - var(--r) - 40px));
+      opacity: 0; transition: opacity .6s ease; }
+    #bl-logo.listo { opacity: 1; }
+    #bl-logo img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; display: block; }
     #bl-num { top: calc(50% + var(--r) + 12px); font: 400 72px/1 "Playfair Display", Georgia, serif;
-      font-variant-numeric: lining-nums tabular-nums; color: #2B2A29; white-space: nowrap; }
+      font-variant-numeric: lining-nums tabular-nums; color: ${COLOR}; white-space: nowrap; }
   `;
   document.head.append(fuente, style);
 
@@ -58,16 +62,33 @@
   pre.id = "bl-pre";
   pre.innerHTML = `
     <div id="bl-host"><canvas id="bl-flor" aria-hidden="true"></canvas></div>
-    <img id="bl-logo" src="${LOGO}" alt="Bloomel">
+    <div id="bl-logo" role="img" aria-label="Bloomel"></div>
     <div id="bl-num" role="progressbar" aria-label="Cargando" aria-valuemin="0" aria-valuemax="100">0%</div>
   `;
   document.body.appendChild(pre);
   const overflowPrevio = document.documentElement.style.overflow;
   document.documentElement.style.overflow = "hidden";
 
+  // Pinta el logo del color de marca usando el SVG como máscara.
+  // Si no se puede descargar así, se muestra el archivo original.
+  const logo = pre.querySelector("#bl-logo");
+  fetch(LOGO)
+    .then(r => r.ok ? r.text() : Promise.reject())
+    .then(svg => {
+      const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+      for (const k of ["-webkit-mask", "mask"]) logo.style.setProperty(k, url + " center bottom / contain no-repeat");
+      logo.style.backgroundColor = COLOR;
+    })
+    .catch(() => {
+      const img = new Image();
+      img.src = LOGO; img.alt = "";
+      logo.appendChild(img);
+    })
+    .finally(() => logo.classList.add("listo"));
+
   function medir() { // mismo radio que la flor, para ubicar logo y número
     const w = pre.clientWidth, h = pre.clientHeight;
-    pre.style.setProperty("--r", Math.min(0.25, 0.36 * w / h) * h + "px");
+    pre.style.setProperty("--r", Math.min(0.21, 0.36 * w / h) * h + "px");
   }
   medir();
   window.addEventListener("resize", medir);
@@ -75,6 +96,8 @@
   function crearFlor() {
   const host = pre.querySelector("#bl-host");
   const canvas = pre.querySelector("#bl-flor");
+  // Si el navegador pierde WebGL, se oculta el canvas en vez de verse negro
+  canvas.addEventListener("webglcontextlost", () => { canvas.style.visibility = "hidden"; });
 
   const QUAD_VERT = `#version 300 es
   layout(location = 0) in vec2 aPos;
@@ -727,7 +750,7 @@
       }
       layers.push(single ? [] : list);
     }
-    if (single) layers[2] = [{ x: aspect / 2, y: 0.5, R: Math.min(0.25, 0.36 * aspect), z: 0.01, rot: 0.3, tilt: 0, squash: 1, phase: 0.5, seed: 991, keep: true }];
+    if (single) layers[2] = [{ x: aspect / 2, y: 0.5, R: Math.min(0.21, 0.36 * aspect), z: 0.01, rot: 0.3, tilt: 0, squash: 1, phase: 0.5, seed: 991, keep: true }];
     const wrap = (d, p) => d - p * Math.round(d / p);
     const covered = (f, upper) => upper.some(u => {
       if (!u.keep) return false;
@@ -1157,7 +1180,6 @@
     draw,
     destruir() {
       ac.abort();
-      ro.disconnect();
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     }
   };
@@ -1178,13 +1200,14 @@
     previo = ahora;
 
     // Se queda en 90% hasta que la página termine de cargar
-    const meta = Math.min(t / DURACION_MINIMA, paginaLista || t >= DURACION_MAXIMA ? 1 : 0.9);
+    const fondoListo = !document.getElementById("daisy-canvas") || window.bloomelFondoListo;
+    const meta = Math.min(t / DURACION_MINIMA, (paginaLista && fondoListo) || t >= DURACION_MAXIMA ? 1 : 0.9);
     progreso = Math.min(meta, progreso + dt / DURACION_MINIMA * 1.5);
 
     const n = Math.floor(progreso * 100);
     num.textContent = n + "%";
     num.setAttribute("aria-valuenow", n);
-    if (flor) flor.draw(ahora, progreso);
+    if (flor && !saliendo) flor.draw(ahora, progreso);
 
     if (progreso >= 1 && !saliendo) {
       saliendo = true;
@@ -1196,12 +1219,17 @@
   function salir() {
     pre.classList.add("fuera");
     document.documentElement.style.overflow = overflowPrevio;
-    setTimeout(() => {
+    let limpio = false;
+    function limpiar() {
+      if (limpio) return;
+      limpio = true;
       terminado = true;
-      if (flor) flor.destruir();
       window.removeEventListener("resize", medir);
-      pre.remove(); style.remove(); fuente.remove();
-    }, 950);
+      pre.remove(); style.remove(); fuente.remove(); // primero se quita de la pantalla
+      if (flor) flor.destruir();                     // y recién entonces se libera WebGL
+    }
+    pre.addEventListener("transitionend", e => { if (e.target === pre) limpiar(); });
+    setTimeout(limpiar, 2500); // respaldo
   }
 
   requestAnimationFrame(cuadro);
