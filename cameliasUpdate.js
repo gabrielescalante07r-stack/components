@@ -15,9 +15,9 @@
     bloom: 0.8,
     petalMotion: 1.0,
     idleStrokes: true,
-    iridescence: 0.35,
-    iridMode: "custom",
-    iridColors: ["#D4D994", "#A3AE5B", "#7A7F45", "#5E6623"],
+    iridescence: 0.4,
+    iridMode: "rainbow",
+    iridColors: ["#F08A1A", "#A8EA00", "#5FE88A", "#EA5C7A"],
     grain: 0.5,
     veins: 1.0,
     crinkle: 1.0
@@ -27,6 +27,9 @@
   const canvas = document.getElementById("daisy-canvas");
   if (!host || !canvas) return;
   host.style.background = CONFIG.wall;
+  // Oculto hasta el primer cuadro, para que nunca se vea negro
+  canvas.style.opacity = "0";
+  canvas.addEventListener("webglcontextlost", () => { canvas.style.opacity = "0"; });
 
   const QUAD_VERT = `#version 300 es
   layout(location = 0) in vec2 aPos;
@@ -1092,6 +1095,10 @@
     gl.uniform3f(progComposite.u("uShadow"), shadowRGB[0], shadowRGB[1], shadowRGB[2]);
     gl.uniform3f(progComposite.u("uLight"), light[0], light[1], light[2]);
     drawQuad();
+    if (!window.bloomelFondoListo && !gl.isContextLost() && gl.getProgramParameter(progComposite.p, gl.LINK_STATUS)) {
+      canvas.style.opacity = "1";
+      window.bloomelFondoListo = true;
+    }
   }
   requestAnimationFrame(loop);
 })();
