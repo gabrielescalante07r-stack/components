@@ -6,14 +6,14 @@
 <title>Bloomel — Arma tu Ramo 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
 <style>
   :root {
     --bg: #F2EFE7;
     --panel: #FAF8F3;
     --ink: #2B2623;
     --muted: #6F6A63;
-    --olive: #5E6623;
+    --olive: #3f4230;
     --sage: #D4D994;
     --burgundy: #4B1F2D;
     --blush: #C6919B;
@@ -25,7 +25,7 @@
     height: 100%;
     background: var(--bg);
     color: var(--ink);
-    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
     overflow: hidden;
   }
   .app {
@@ -56,7 +56,7 @@
     z-index: 2;
   }
   .stage-brand h1 {
-    font-family: 'Playfair Display', Georgia, serif;
+    font-family: 'Bricolage Grotesque', sans-serif;
     font-weight: 400;
     font-size: 22px;
     letter-spacing: 0.14em;
@@ -147,7 +147,7 @@
     padding: 22px 20px;
   }
   .section-title {
-    font-family: 'Playfair Display', Georgia, serif;
+    font-family: 'Bricolage Grotesque', sans-serif;
     font-size: 20px;
     font-weight: 400;
     margin-bottom: 4px;
@@ -417,6 +417,8 @@
   .editor { top:auto; bottom:70px; }
   .editor[hidden] { display:none; }
   .hint { display:none; }
+  #logo { height:40px; max-width:180px; display:block; }
+  select { width:100%; padding:11px; border-radius:10px; border:1px solid var(--border); font:inherit; background:#fff; margin-bottom:18px; }
   @media (max-width:800px) {
     html, body { overflow:auto; }
     .app { grid-template-columns:1fr; height:auto; }
@@ -431,13 +433,8 @@
 <div class="app">
   <!-- Visor 3D -->
   <div class="stage">
-    <div class="stage-brand">
-      <h1>BLOOMEL</h1>
-      <span>Floristería de autor</span>
-    </div>
+    <div class="stage-brand"><img id="logo" src="logo.svg" alt="Bloomel" onerror="this.style.visibility='hidden'"></div>
     <div class="tools">
-  <div class="row">Papel <button type="button" class="swatch" data-paper="#f6f2ea" style="background:#f6f2ea" aria-label="Papel #f6f2ea"></button><button type="button" class="swatch" data-paper="#f3d6dc" style="background:#f3d6dc" aria-label="Papel #f3d6dc"></button><button type="button" class="swatch" data-paper="#c9a77f" style="background:#c9a77f" aria-label="Papel #c9a77f"></button><button type="button" class="swatch" data-paper="#3d3a38" style="background:#3d3a38" aria-label="Papel #3d3a38"></button></div>
-  <div class="row">Lazo <button type="button" class="swatch" data-ribbon="#e3a9b4" style="background:#e3a9b4" aria-label="Lazo #e3a9b4"></button><button type="button" class="swatch" data-ribbon="#5e6623" style="background:#5e6623" aria-label="Lazo #5e6623"></button><button type="button" class="swatch" data-ribbon="#4b1f2d" style="background:#4b1f2d" aria-label="Lazo #4b1f2d"></button><button type="button" class="swatch" data-ribbon="#f4efe4" style="background:#f4efe4" aria-label="Lazo #f4efe4"></button></div>
   <label class="row">Apertura <input type="range" id="spread" min="0.6" max="1.3" step="0.05" value="1"></label>
   <button type="button" class="pill-btn" id="top-view">Vista superior</button>
 </div>
@@ -458,13 +455,13 @@
   <aside class="panel">
     <div class="steps">
       <button class="step-tab active" data-step="1" type="button">1. Flores</button>
-      <button class="step-tab" data-step="2" type="button">2. Dedicatoria</button>
+      <button class="step-tab" data-step="2" type="button">2. Paleta y dedicatoria</button>
     </div>
 
     <!-- Paso 1 -->
     <div class="panel-body" id="step-1">
       <h2 class="section-title">Arma tu ramo</h2>
-      <p class="section-sub">Elige el tamaño y combina tus flores favoritas. El envoltorio y follaje se curan en nuestro taller.</p>
+      <p class="section-sub">Elige el tamaño y combina tus flores favoritas. La vista muestra la forma en blanco hueso.</p>
 
       <div class="label">Tamaño del ramo</div>
       <div class="sizes" id="size-group"></div>
@@ -481,14 +478,16 @@
 
       <div class="label">Flores</div>
       <div class="flower-list" id="flower-list"></div>
+      <div class="label" style="margin-top:18px">Follaje (eucalipto)</div>
+      <div class="flower-card" id="foliage-box"></div>
 
-      <div class="curated-note">
-        <strong>Detalle Bloomel:</strong> El papel signature en tono marfil, el lazo y el follaje de temporada (eucalipto de muestra en la vista previa) los definimos en taller para armonizar con tus flores.
       </div>
-    </div>
 
     <!-- Paso 2 -->
     <div class="panel-body" id="step-2" style="display:none;">
+      <h2 class="section-title">Paleta sugerida</h2>
+      <p class="section-sub">Los colores se aplican al armar tu ramo real; la vista 3D se mantiene en blanco hueso.</p>
+      <select id="palette" aria-label="Paleta sugerida"><option>Blanco y verde</option><option>Tonos empolvados</option><option>Borgoña y crema</option><option>Cálidos / terracota</option></select>
       <h2 class="section-title">Dedicatoria</h2>
       <p class="section-sub">Opcional. Escribe el mensaje que irá impreso en nuestra tarjeta minimalista.</p>
 
@@ -520,36 +519,18 @@ const SIZES = [
   { id: "large", name: "Grande", max: 20, base: 105 },
 ];
 
-const FLOWERS = [
-  {
-    id: "rose",
-    name: "Rosa",
-    price: 12,
-    colors: ["#C6919B", "#893941", "#F4EAE6", "#D9A07E"],
-  },
-  {
-    id: "tulip",
-    name: "Tulipán",
-    price: 14,
-    colors: ["#E29AA7", "#FAF3EC", "#B44B5A", "#E6B87A"],
-  },
-  {
-    id: "peony",
-    name: "Peonía",
-    price: 18,
-    colors: ["#D6A2AD", "#F7F1EC", "#9E3C4A", "#C48A94"],
-  },
-];
+const BONE = "#eee8dc";
+const FOLIAGE_PRICE = 8;
+const FLOWERS = [["rose","Rosa de jardín",12],["tulip","Tulipán",14],["peony","Peonía",18],["ranunculus","Ranúnculo",13],
+  ["hydrangea","Hortensia",20],["daisy","Gerbera",10],["lisianthus","Lisianthus",12],["carnation","Clavel",8]]
+  .map(([id, name, price]) => ({ id, name, price }));
 
 const state = {
   step: 1,
   size: "medium",
-  counts: { rose: 3, tulip: 3, peony: 2 },
-  activeColor: {
-    rose: FLOWERS[0].colors[0],
-    tulip: FLOWERS[1].colors[0],
-    peony: FLOWERS[2].colors[0],
-  },
+  counts: { rose: 3, tulip: 2, peony: 2 },
+  foliage: 0,
+  palette: "Blanco y verde",
   note: "",
   seed: 1,
 };
@@ -563,7 +544,7 @@ const getTotalPrice = () => {
     (sum, f) => sum + (state.counts[f.id] || 0) * f.price,
     0
   );
-  return s.base + flowersCost;
+  return s.base + flowersCost + state.foliage * FOLIAGE_PRICE;
 };
 
 // ---------------- Escena Three.js ----------------
@@ -583,13 +564,16 @@ camera.position.set(0, 1.55, 6.2);
 camera.lookAt(0, 0.85, 0);
 
 // Iluminación editorial suave
-const hemi = new THREE.HemisphereLight(0xfffaf2, 0xc8bfa8, 1.35);
+const hemi = new THREE.HemisphereLight(0xfffaf2, 0xbdb29b, 0.95);
 scene.add(hemi);
 
 const keyLight = new THREE.DirectionalLight(0xfff2e0, 1.8);
 keyLight.position.set(-3, 5, 4);
 keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(1024, 1024);
+keyLight.shadow.mapSize.set(2048, 2048);
+Object.assign(keyLight.shadow.camera, { left: -2, right: 2, top: 3, bottom: -2 });
+keyLight.shadow.bias = -0.0004;
+keyLight.shadow.normalBias = 0.015;
 scene.add(keyLight);
 
 const fillLight = new THREE.DirectionalLight(0xe4ece8, 0.7);
@@ -607,10 +591,21 @@ const shadowPlane = new THREE.Mesh(
 shadowPlane.position.y = -0.82;
 bouquetRoot.add(shadowPlane);
 
-// Envoltorio con borde ondulado y lazo
-const paperMat = new THREE.MeshStandardMaterial({ color: 0xf6f2ea, roughness: 0.9, side: THREE.DoubleSide });
-const innerMat = new THREE.MeshStandardMaterial({ color: 0xe9e2d4, roughness: 0.95, side: THREE.DoubleSide });
-const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xe3a9b4, roughness: 0.45, side: THREE.DoubleSide });
+// Papel mate con grano
+const grain = document.createElement("canvas");
+grain.width = grain.height = 256;
+const gx = grain.getContext("2d");
+for (let i = 0; i < 65536; i++) {
+  const v = 100 + Math.random() * 60;
+  gx.fillStyle = `rgb(${v},${v},${v})`;
+  gx.fillRect(i % 256, i >> 8, 1, 1);
+}
+const bump = new THREE.CanvasTexture(grain);
+bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+bump.repeat.set(4, 3);
+const paper = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.96, bumpMap: bump, bumpScale: 0.6, side: THREE.DoubleSide });
+const paperMat = paper(0xf4efe5), innerMat = paper(0xe8e1d2);
+const ribbonMat = new THREE.MeshPhysicalMaterial({ color: 0xcdbda3, roughness: 0.42, sheen: 1, sheenColor: 0xfff4e4, sheenRoughness: 0.35, side: THREE.DoubleSide });
 
 function surface(nu, nv, fn) {
   const geo = new THREE.PlaneGeometry(1, 1, nu, nv);
@@ -619,51 +614,64 @@ function surface(nu, nv, fn) {
   geo.computeVertexNormals();
   return geo;
 }
-function sheet(from, to, R, top, drop, mat) {
-  const m = new THREE.Mesh(surface(90, 24, (u, t) => {
+function sheet(from, to, R, top, drop, mat, phase) {
+  const m = new THREE.Mesh(surface(120, 32, (u, t) => {
     const a = from + (to - from) * u;
-    const edge = top - drop * Math.pow(Math.max(0, Math.cos(a)), 6) + 0.08 * Math.sin(a * 5);
-    const r = (0.19 + (R - 0.19) * Math.pow(t, 0.9)) * (1 + 0.05 * t * Math.sin(a * 9));
+    const edge = top - drop * Math.pow(Math.max(0, Math.cos(a)), 6) + 0.07 * Math.sin(a * 4 + phase) + 0.12 * Math.pow(Math.abs(2 * u - 1), 8);
+    const fold = 0.07 * t * Math.sin(a * 7 + phase) + 0.05 * (1 - t) * t * Math.sin(a * 19);
+    const r = (0.19 + (R - 0.19) * Math.pow(t, 0.85)) * (1 + fold);
     return [Math.sin(a) * r, -0.14 + (edge + 0.14) * t, Math.cos(a) * r];
   }), mat);
   m.castShadow = m.receiveShadow = true;
   return m;
 }
-function ribbon(points, width) {
+// Cinta con ancho variable, pliegues y puntas en V
+function ribbon(points, width, pinch = 0, notch = 0) {
   const c = new THREE.CatmullRomCurve3(points.map((q) => new THREE.Vector3(...q)));
-  return new THREE.Mesh(surface(40, 2, (u, v) => {
-    const q = c.getPoint(u);
+  const m = new THREE.Mesh(surface(60, 8, (u, v) => {
+    const q = c.getPoint(u - notch * Math.pow(u, 12) * (1 - Math.abs(2 * v - 1)));
     const t = c.getTangent(u);
-    const side = new THREE.Vector3(-t.y, t.x, 0).normalize().multiplyScalar((v - 0.5) * width);
-    return q.add(side).toArray();
+    const side = new THREE.Vector3(-t.y, t.x, 0).normalize();
+    const w = width * (1 - pinch * Math.pow(Math.abs(2 * u - 1), 4));
+    q.addScaledVector(side, (v - 0.5) * w);
+    q.z += 0.012 * Math.sin(v * Math.PI * 3) * Math.abs(2 * u - 1) + 0.01 * Math.sin(u * 9) * (v - 0.5);
+    return q.toArray();
   }), ribbonMat);
+  m.castShadow = true;
+  return m;
 }
+const wrapGroup = new THREE.Group();
+bouquetRoot.add(wrapGroup);
+const SCALE = { small: 0.84, medium: 1, large: 1.22 };
+let builtSize = "";
 function buildWrap() {
-  const g = new THREE.Group();
-  g.add(sheet(0, Math.PI * 2, 0.86, 1.2, 0.55, paperMat));
-  g.add(sheet(Math.PI * 0.45, Math.PI * 1.55, 0.98, 1.45, 0, innerMat));
-  g.add(sheet(-1.25, 0.15, 0.9, 0.92, 0, innerMat));
-  const skirt = new THREE.Mesh(surface(72, 8, (u, t) => {
-    const a = u * Math.PI * 2;
-    const r = (0.19 + 0.27 * (1 - t)) * (1 + 0.04 * Math.sin(a * 8) * (1 - t));
-    return [Math.sin(a) * r, -0.85 + 0.71 * t, Math.cos(a) * r];
-  }), paperMat);
-  g.add(skirt);
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.1, 48, 1, true), ribbonMat);
+  if (builtSize === state.size) return;
+  builtSize = state.size;
+  wrapGroup.children.forEach((m) => m.geometry.dispose());
+  wrapGroup.clear();
+  const k = SCALE[state.size], h = 0.9 + 0.1 * k, P = Math.PI;
+  wrapGroup.add(
+    sheet(0, P * 2, 0.88 * k, 1.2 * h, 0.6, paperMat, 0),
+    sheet(P * 0.42, P * 1.58, 1.02 * k, 1.5 * h, 0, innerMat, 2),
+    sheet(-1.5, 0.1, 0.94 * k, 1.0 * h, 0.15, innerMat, 4),
+    sheet(-0.1, 1.5, 0.97 * k, 0.92 * h, 0.15, paperMat, 1)
+  );
+  wrapGroup.add(new THREE.Mesh(surface(96, 10, (u, t) => {
+    const a = u * P * 2;
+    const r = (0.19 + 0.29 * k * (1 - t)) * (1 + 0.07 * Math.sin(a * 9) * (1 - t));
+    return [Math.sin(a) * r, -0.9 + 0.76 * t, Math.cos(a) * r];
+  }), paperMat));
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.212, 0.212, 0.11, 64, 1, true), ribbonMat);
   band.position.y = -0.14;
-  g.add(band);
+  wrapGroup.add(band);
   [-1, 1].forEach((d) => {
-    g.add(ribbon([[0,-0.14,0.25],[d*0.2,-0.02,0.34],[d*0.42,-0.06,0.3],[d*0.36,-0.22,0.33],[0,-0.16,0.26]], 0.11));
-    g.add(ribbon([[0,-0.17,0.27],[d*0.12,-0.34,0.36],[d*0.17,-0.6,0.46],[d*0.27,-0.85,0.5]], 0.1));
+    wrapGroup.add(
+      ribbon([[d*0.03,-0.12,0.27],[d*0.2,0.01,0.34],[d*0.41,0.02,0.32],[d*0.45,-0.12,0.31],[d*0.36,-0.22,0.33],[d*0.18,-0.2,0.31],[d*0.03,-0.16,0.27]], 0.15, 0.6),
+      ribbon([[d*0.03,-0.17,0.28],[d*0.12,-0.32,0.42],[d*(d < 0 ? 0.15 : 0.19),-0.6,0.5],[d*0.26,d < 0 ? -0.9 : -0.82,0.53]], 0.12, 0, 0.12)
+    );
   });
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 20, 16), ribbonMat);
-  knot.position.set(0, -0.15, 0.28);
-  knot.scale.set(1.1, 0.9, 0.7);
-  g.add(knot);
-  return g;
+  wrapGroup.add(ribbon([[-0.065,-0.165,0.29],[-0.02,-0.135,0.34],[0.03,-0.14,0.34],[0.065,-0.16,0.29]], 0.11, 0.3));
 }
-
-bouquetRoot.add(buildWrap());
 
 // Grupo para follaje fijo de muestra (eucalipto) y flores dinámicas
 const foliageGroup = new THREE.Group();
@@ -671,50 +679,29 @@ const flowersGroup = new THREE.Group();
 bouquetRoot.add(foliageGroup);
 bouquetRoot.add(flowersGroup);
 
-// ---------------- Creadores de Follaje y Flores Procedurales ----------------
-const stemMat = new THREE.MeshStandardMaterial({ color: 0x5c6b3a, roughness: 0.85 });
-const eucMat = new THREE.MeshStandardMaterial({ color: 0x7e8f66, roughness: 0.82, side: THREE.DoubleSide });
-
-function createEucalyptusBranch(height = 1.75) {
-  const g = new THREE.Group();
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, height, 6), stemMat);
-  stem.position.y = height / 2;
-  g.add(stem);
-
-  const leafGeo = new THREE.CircleGeometry(0.09, 12);
-  leafGeo.scale(0.85, 1.15, 1);
-  for (let i = 0; i < 6; i++) {
-    const t = 0.48 + i * 0.085;
-    const leafL = new THREE.Mesh(leafGeo, eucMat);
-    leafL.position.set(-0.065, height * t, 0);
-    leafL.rotation.set(0.3, 0.4, 0.65);
-    g.add(leafL);
-
-    const leafR = new THREE.Mesh(leafGeo, eucMat);
-    leafR.position.set(0.065, height * (t + 0.03), 0);
-    leafR.rotation.set(-0.2, -0.4, -0.65);
-    g.add(leafR);
-  }
-  return g;
-}
-
-function buildSampleFoliage() {
+const stemMat = new THREE.MeshStandardMaterial({ color: 0x69764f, roughness: 0.85 });
+function buildFoliage() {
+  foliageGroup.traverse((o) => o.geometry?.type === "TubeGeometry" && o.geometry.dispose());
   foliageGroup.clear();
-  const branches = [
-    { x: -0.58, z: -0.28, rx: -0.18, rz: 0.34, h: 1.75 },
-    { x: 0.56, z: -0.26, rx: -0.16, rz: -0.32, h: 1.7 },
-    { x: -0.22, z: -0.42, rx: -0.26, rz: 0.14, h: 1.85 },
-    { x: 0.25, z: -0.38, rx: -0.24, rz: -0.16, h: 1.8 },
-    { x: 0.0, z: -0.46, rx: -0.28, rz: 0.0, h: 1.9 },
-  ];
-  branches.forEach((b) => {
-    const br = createEucalyptusBranch(b.h);
-    br.position.set(b.x * 0.25, -0.1, b.z * 0.25);
-    br.rotation.set(b.rx, Math.random() * 0.5, b.rz);
-    foliageGroup.add(br);
-  });
+  const k = SCALE[state.size];
+  for (let b = 0; b < state.foliage; b++) {
+    const d = b ? 1 : -1;
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(0, -0.14, -0.05),
+      new THREE.Vector3(d * 0.3 * k, 1.5, -0.4 * k),
+      new THREE.Vector3(d * 0.85 * k, 1.62, -0.35 * k));
+    foliageGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 30, 0.012, 6), stemMat));
+    for (let i = 0; i < 18; i++) {
+      const t = 0.35 + i * 0.037, side = i % 2 ? 1 : -1;
+      const leaf = new THREE.Mesh(leafGeo, leafMat);
+      leaf.position.copy(curve.getPoint(t));
+      leaf.rotation.set(0.5 * Math.sin(i), side * 0.5, side * (0.9 + 0.3 * Math.sin(i * 3)) - d * t * 0.8);
+      leaf.scale.setScalar(1.05 - t * 0.45);
+      leaf.castShadow = leaf.receiveShadow = true;
+      foliageGroup.add(leaf);
+    }
+  }
 }
-buildSampleFoliage();
 
 // Pétalo curvo con sombreado en la base
 function petalGeo(len, wid, cup, curl, ruffle) {
@@ -734,42 +721,63 @@ function petalGeo(len, wid, cup, curl, ruffle) {
 }
 // [cantidad, apertura, largo, ancho, radio, concavidad, rizo, ondas]
 const SHAPES = {
-  rose: [[3,0.02,0.15,0.11,0.008,0.5,-0.05,0],[5,0.22,0.17,0.13,0.022,0.45,0.08,0],[6,0.55,0.18,0.15,0.035,0.35,0.18,0],[7,0.95,0.19,0.17,0.04,0.25,0.25,0]],
-  tulip: [[3,0.2,0.3,0.19,0.035,0.45,-0.12,0],[3,0.34,0.29,0.18,0.045,0.4,-0.08,0]],
-  peony: [[7,0.15,0.15,0.11,0.01,0.4,0,0.018],[9,0.45,0.19,0.14,0.025,0.35,0.05,0.016],[10,0.8,0.22,0.16,0.035,0.3,0.1,0.013],[11,1.2,0.24,0.18,0.04,0.25,0.12,0.01]],
+  rose: [[3,0.02,0.15,0.12,0.008,0.5,-0.05,0],[4,0.18,0.17,0.14,0.018,0.5,0.05,0],[5,0.4,0.18,0.16,0.03,0.42,0.12,0],[6,0.7,0.19,0.17,0.038,0.35,0.22,0],[7,1.05,0.2,0.19,0.042,0.25,0.3,0.005]],
+  tulip: [[3,0.18,0.3,0.2,0.03,0.45,-0.14,0],[3,0.32,0.29,0.19,0.042,0.4,-0.09,0]],
+  peony: [[6,0.1,0.16,0.11,0.008,0.4,-0.03,0.018],[9,0.35,0.19,0.14,0.022,0.38,0.02,0.018],[10,0.65,0.22,0.16,0.032,0.34,0.08,0.014],[10,1,0.24,0.19,0.04,0.3,0.1,0.012],[8,1.35,0.25,0.21,0.04,0.25,0.12,0.008]],
+  ranunculus: [[5,0.05,0.1,0.09,0.006,0.5,-0.03,0],[7,0.2,0.12,0.1,0.016,0.5,-0.02,0],[9,0.4,0.14,0.11,0.028,0.45,0,0],[11,0.65,0.16,0.12,0.04,0.4,0.02,0],[11,0.95,0.17,0.13,0.05,0.35,0.05,0]],
+  hydrangea: [[4,1.3,0.075,0.075,0.004,0.2,0.1,0.003]],
+  daisy: [[24,1.4,0.25,0.045,0.07,0.2,0.08,0],[20,1.12,0.19,0.04,0.06,0.2,0.05,0],[18,0.5,0.06,0.02,0.04,0.2,0,0],[12,0.15,0.05,0.02,0.015,0.2,0,0]],
+  lisianthus: [[3,0.15,0.22,0.15,0.012,0.4,0.02,0.006],[5,0.55,0.25,0.21,0.028,0.4,0.25,0.01]],
+  carnation: [[7,0.15,0.15,0.11,0.008,0.25,0,0.03],[10,0.45,0.17,0.12,0.02,0.2,0.04,0.03],[12,0.85,0.18,0.13,0.03,0.2,0.08,0.028],[12,1.3,0.18,0.13,0.035,0.15,0.1,0.024]],
 };
 const PETALS = Object.fromEntries(Object.entries(SHAPES).map(([k, rings]) =>
   [k, rings.map((r) => petalGeo(r[2], r[3], r[5], r[6], r[7]))]));
-const leafGeo = petalGeo(0.34, 0.13, 0.3, 0.15, 0);
-const leafMat = new THREE.MeshStandardMaterial({ color: 0x55703a, roughness: 0.75, side: THREE.DoubleSide, vertexColors: true });
+// Hoja con nervadura central y laterales
+const leafGeo = petalGeo(0.26, 0.17, 0.18, 0.12, 0);
+{
+  const uv = leafGeo.attributes.uv, c = leafGeo.attributes.color;
+  for (let i = 0; i < uv.count; i++) {
+    const x = Math.abs(uv.getX(i) - 0.5), y = uv.getY(i);
+    const vein = x < 0.01 ? 1.35 : 0.9 + 0.15 * Math.pow(Math.abs(Math.sin((y - x * 0.7) * 28)), 6);
+    c.setXYZ(i, vein, vein, vein);
+  }
+}
+const leafMat = new THREE.MeshStandardMaterial({ color: 0x7d8b6c, roughness: 0.72, side: THREE.DoubleSide, vertexColors: true });
 
-function createFlower(type, hexColor, len) {
-  const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: hexColor, roughness: 0.6, side: THREE.DoubleSide, vertexColors: true });
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, len, 8), stemMat);
-  stem.position.y = len / 2;
-  g.add(stem);
-  [[0.62, 1], [0.74, -1]].forEach(([t, d]) => {
-    const leaf = new THREE.Mesh(leafGeo, leafMat);
-    leaf.position.y = len * t;
-    leaf.rotation.set(0, d * 1.4, d * 0.7);
-    g.add(leaf);
-  });
-  const head = new THREE.Group();
-  head.position.y = len;
-  head.scale.setScalar(1.15);
+function addCorolla(head, type, mat) {
   SHAPES[type].forEach(([n, tilt, , , r], ring) => {
     for (let i = 0; i < n; i++) {
       const pivot = new THREE.Group();
       pivot.rotation.y = (i / n) * Math.PI * 2 + ring * 0.8;
       const p = new THREE.Mesh(PETALS[type][ring], mat);
       p.position.z = r;
-      p.rotation.x = tilt + (i % 3) * 0.05;
-      p.castShadow = true;
+      p.rotation.set(tilt + Math.sin(i * 7 + ring) * 0.07, 0, Math.sin(i * 3) * 0.06);
+      p.castShadow = p.receiveShadow = true;
       pivot.add(p);
       head.add(pivot);
     }
   });
+}
+function createFlower(type, len) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: BONE, roughness: 0.72, side: THREE.DoubleSide, vertexColors: true });
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.017, len, 8), stemMat);
+  stem.position.y = len / 2;
+  g.add(stem);
+  const head = new THREE.Group();
+  head.position.y = len;
+  if (type === "hydrangea") {
+    // cúpula de floretes
+    for (let i = 0; i < 38; i++) {
+      const f = new THREE.Group(), a = i * 2.39996, y = 1 - (i / 38) * 0.9;
+      const dir = new THREE.Vector3(Math.cos(a) * Math.sqrt(1 - y * y), y, Math.sin(a) * Math.sqrt(1 - y * y));
+      f.position.copy(dir).multiplyScalar(0.22);
+      f.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      f.rotateY(i);
+      addCorolla(f, type, mat);
+      head.add(f);
+    }
+  } else addCorolla(head, type, mat);
   g.add(head);
   return g;
 }
@@ -791,17 +799,19 @@ function syncStems() {
     const want = state.counts[f.id] || 0;
     mine.slice(want).forEach((s) => stems.splice(stems.indexOf(s), 1));
     for (let i = mine.length; i < want; i++) {
-      const n = nextUid++;
-      const a = n * 2.39996 + state.seed * 0.7;
-      const r = Math.sqrt(seededRand(state.seed + n * 3)) * 0.95;
-      stems.push({ uid: n, type: f.id, x: Math.cos(a) * r, z: Math.sin(a) * r, h: 1, rot: Math.round(seededRand(n) * 360) });
+      const used = new Set(stems.map((s) => s.slot));
+      let slot = 0;
+      while (used.has(slot)) slot++;
+      const a = slot * 2.39996 + state.seed * 0.7;
+      const r = Math.sqrt((slot + 0.3) / getSize().max);
+      stems.push({ uid: nextUid++, slot, type: f.id, x: Math.cos(a) * r, z: Math.sin(a) * r, h: 1, rot: (slot * 67) % 360 });
     }
   });
 }
 function placeFlower(s) {
-  const head = new THREE.Vector3(s.x * 0.64 * spread, (1.5 - 0.22 * (s.x * s.x + s.z * s.z)) * s.h, s.z * 0.64 * spread);
+  const head = new THREE.Vector3(s.x * 0.68 * SCALE[state.size] * spread, (1.5 - 0.22 * (s.x * s.x + s.z * s.z)) * s.h, s.z * 0.68 * SCALE[state.size] * spread);
   const dir = head.sub(BASE);
-  const fl = createFlower(s.type, state.activeColor[s.type], dir.length());
+  const fl = createFlower(s.type, dir.length());
   fl.position.copy(BASE);
   fl.quaternion.setFromUnitVectors(UP, dir.normalize());
   fl.rotateY(THREE.MathUtils.degToRad(s.rot));
@@ -812,6 +822,8 @@ function placeFlower(s) {
   return fl;
 }
 function rebuildBouquet() {
+  buildWrap();
+  buildFoliage();
   syncStems();
   flowersGroup.children.forEach((fl) => fl.traverse((o) => o.isMesh && o.geometry.type === "CylinderGeometry" && o.geometry.dispose()));
   flowersGroup.clear();
@@ -850,7 +862,7 @@ wrap.addEventListener("pointerdown", (e) => {
   dragStem = stems.find((s) => s.uid === selected) || null;
   if (found) dragPlane.constant = -found.point.y;
   if (dragStem && ray.ray.intersectPlane(dragPlane, hit))
-    dragStem.off = [dragStem.x - hit.x / (0.64 * spread), dragStem.z - hit.z / (0.64 * spread)];
+    dragStem.off = [dragStem.x - hit.x / (0.68 * SCALE[state.size] * spread), dragStem.z - hit.z / (0.68 * SCALE[state.size] * spread)];
   rebuildBouquet();
 });
 wrap.addEventListener("pointermove", (e) => {
@@ -867,7 +879,7 @@ wrap.addEventListener("pointermove", (e) => {
   if (dragStem?.off) {
     aim(e);
     if (!ray.ray.intersectPlane(dragPlane, hit)) return;
-    let x = hit.x / (0.64 * spread) + dragStem.off[0], z = hit.z / (0.64 * spread) + dragStem.off[1];
+    let x = hit.x / (0.68 * SCALE[state.size] * spread) + dragStem.off[0], z = hit.z / (0.68 * SCALE[state.size] * spread) + dragStem.off[1];
     const l = Math.max(1, Math.hypot(x, z));
     dragStem.x = x / l; dragStem.z = z / l;
     rebuildBouquet();
@@ -918,6 +930,7 @@ function animate() {
   requestAnimationFrame(animate);
   const { theta, phi, dist } = view;
   camera.position.set(dist * Math.sin(phi) * Math.sin(theta), 0.55 + dist * Math.cos(phi), dist * Math.sin(phi) * Math.cos(theta));
+  camera.position.multiplyScalar(camera.aspect < 0.9 ? 1.2 : 1);
   camera.lookAt(0, 0.55, 0);
   renderer.render(scene, camera);
 }
@@ -977,17 +990,10 @@ function renderUI() {
   flowerList.innerHTML = FLOWERS.map((f) => {
     const qty = state.counts[f.id] || 0;
     const canAdd = totalStems < curSize.max;
-    const swatches = f.colors
-      .map(
-        (c) => `<button class="swatch ${state.activeColor[f.id] === c ? "active" : ""}"
-          data-flower="${f.id}" data-color="${c}" style="background:${c}" type="button" aria-label="Color ${c}"></button>`
-      )
-      .join("");
     return `
       <div class="flower-card">
         <div class="flower-info">
           <div class="flower-name">${f.name} <span class="flower-price">S/ ${f.price}</span></div>
-          <div class="swatches">${swatches}</div>
         </div>
         <div class="qty">
           <button data-dec="${f.id}" ${qty <= 0 ? "disabled" : ""} type="button">−</button>
@@ -1017,13 +1023,15 @@ function renderUI() {
       }
     })
   );
-  flowerList.querySelectorAll(".swatch").forEach((b) =>
-    b.addEventListener("click", () => {
-      state.activeColor[b.dataset.flower] = b.dataset.color;
-      renderUI();
-      rebuildBouquet();
-    })
-  );
+  const box = $("foliage-box");
+  box.innerHTML = state.foliage
+    ? `<span>Eucalipto · S/ ${FOLIAGE_PRICE}</span><div class="qty"><button type="button" data-f="-1">−</button><span>${state.foliage}</span><button type="button" data-f="1" ${state.foliage === 2 ? "disabled" : ""}>+</button></div>`
+    : `<button type="button" class="pill-btn" data-f="1">Incluir follaje</button>`;
+  box.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => {
+    state.foliage = Math.max(0, Math.min(2, state.foliage + Number(b.dataset.f)));
+    renderUI();
+    rebuildBouquet();
+  }));
 
   // Resumen y footer
   const totalPrice = getTotalPrice();
@@ -1037,8 +1045,9 @@ function renderUI() {
     )
     .join("");
   orderSummary.innerHTML = `
-    <div class="summary-row"><span>Ramo ${curSize.name} (papel y follaje)</span><span>S/ ${curSize.base}</span></div>
+    <div class="summary-row"><span>Ramo ${curSize.name} (envoltorio y lazo)</span><span>S/ ${curSize.base}</span></div>
     ${flowerLines}
+    ${state.foliage ? `<div class="summary-row"><span>${state.foliage} × Eucalipto</span><span>S/ ${state.foliage * FOLIAGE_PRICE}</span></div>` : ""}
     <div class="summary-row total"><span>Total</span><span>S/ ${totalPrice}</span></div>
   `;
 }
@@ -1065,12 +1074,15 @@ document.getElementById("btn-arrange").addEventListener("click", () => {
 });
 document.getElementById("btn-clear").addEventListener("click", () => {
   FLOWERS.forEach((f) => (state.counts[f.id] = 0));
+  state.foliage = 0;
+  stems = [];
   renderUI();
   rebuildBouquet();
 });
 document.getElementById("card-note").addEventListener("input", (e) => {
   state.note = e.target.value;
 });
+$("palette").addEventListener("change", (e) => (state.palette = e.target.value));
 ctaBtn.addEventListener("click", () => {
   if (state.step === 1) {
     setStep(2);
@@ -1079,7 +1091,8 @@ ctaBtn.addEventListener("click", () => {
       type: "BLOOMEL_ADD_TO_CART",
       size: state.size,
       counts: state.counts,
-      colors: state.activeColor,
+      foliage: state.foliage,
+      palette: state.palette,
       note: state.note,
       stems,
       totalPrice: getTotalPrice(),
