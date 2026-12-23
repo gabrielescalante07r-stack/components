@@ -1,377 +1,101 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bloomel — Arma tu Ramo 3D</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #F2EFE7;
-    --panel: #FAF8F3;
-    --ink: #2B2623;
-    --muted: #6F6A63;
-    --olive: #3f4230;
-    --sage: #D4D994;
-    --burgundy: #4B1F2D;
-    --blush: #C6919B;
-    --border: rgba(43, 38, 35, 0.12);
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    width: 100%;
-    height: 100%;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
-    overflow: hidden;
-  }
-  .app {
-    display: grid;
-    grid-template-columns: 1fr 370px;
-    width: 100%;
-    height: 100vh;
-  }
-  /* Lienzo 3D */
-  .stage {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    background: radial-gradient(circle at 50% 42%, #FAF8F3 0%, #EFEBE1 72%, #E7E1D4 100%);
-    overflow: hidden;
-  }
-  #canvas-wrap {
-    position: absolute;
-    inset: 0;
-    cursor: grab;
-    touch-action: none;
-  }
-  #canvas-wrap:active { cursor: grabbing; }
-  .stage-brand {
-    position: absolute;
-    top: 24px;
-    left: 28px;
-    pointer-events: none;
-    z-index: 2;
-  }
-  #logo { height: 40px; max-width: 180px; display: block; }
-  .stage-actions {
-    position: absolute;
-    bottom: 22px;
-    left: 24px;
-    display: flex;
-    gap: 8px;
-    z-index: 2;
-  }
-  .pill-btn {
-    background: rgba(250, 248, 243, 0.92);
-    border: 1px solid var(--border);
-    color: var(--ink);
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 500;
-    padding: 8px 14px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: all 0.18s ease;
-  }
-  .pill-btn:hover { background: #fff; border-color: var(--olive); }
-
-  .tools {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    z-index: 3;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 12px;
-    width: 210px;
-    background: rgba(250, 248, 243, 0.93);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    font-size: 12px;
-  }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .row input { width: 120px; accent-color: var(--olive); }
-  .editor { top: auto; bottom: 70px; }
-  .editor[hidden] { display: none; }
-
-  .loading-badge {
-    position: absolute;
-    bottom: 24px;
-    right: 20px;
-    background: rgba(250, 248, 243, 0.92);
-    border: 1px solid var(--border);
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 11px;
-    color: var(--muted);
-    z-index: 3;
-    pointer-events: none;
-  }
-  .loading-badge[hidden] { display: none; }
-
-  /* Panel lateral */
-  .panel {
-    background: var(--panel);
-    border-left: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    overflow: hidden;
-  }
-  .steps {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    border-bottom: 1px solid var(--border);
-  }
-  .step-tab {
-    background: transparent;
-    border: none;
-    padding: 16px 12px;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-    cursor: pointer;
-    border-bottom: 2px solid transparent;
-    transition: all 0.2s ease;
-  }
-  .step-tab.active {
-    color: var(--ink);
-    border-bottom-color: var(--olive);
-  }
-  .panel-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 22px 20px;
-  }
-  .section-title {
-    font-family: 'Bricolage Grotesque', sans-serif;
-    font-size: 20px;
-    font-weight: 400;
-    margin-bottom: 4px;
-  }
-  .section-sub {
-    font-size: 12px;
-    color: var(--muted);
-    margin-bottom: 18px;
-    line-height: 1.45;
-  }
-  .label {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-bottom: 10px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .sizes {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-bottom: 20px;
-  }
-  .size-btn {
-    background: transparent;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 6px;
-    cursor: pointer;
-    font-family: inherit;
-    text-align: center;
-    transition: all 0.18s ease;
-    color: var(--ink);
-  }
-  .size-btn strong { display: block; font-size: 13px; font-weight: 600; }
-  .size-btn span { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .size-btn.active {
-    background: var(--olive);
-    border-color: var(--olive);
-    color: #FAF8F3;
-  }
-  .size-btn.active span { color: rgba(250, 248, 243, 0.8); }
-
-  .progress-wrap { margin-bottom: 18px; }
-  .progress-bar {
-    width: 100%;
-    height: 4px;
-    background: rgba(43, 38, 35, 0.1);
-    border-radius: 99px;
-    overflow: hidden;
-    margin-top: 6px;
-  }
-  .progress-fill {
-    height: 100%;
-    background: var(--olive);
-    transition: width 0.25s ease;
-  }
-
-  .flower-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .flower-card {
-    background: #FFFFFF;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .flower-info { flex: 1; min-width: 0; }
-  .flower-name {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--ink);
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-  }
-  .flower-price { font-size: 11px; color: var(--muted); }
-  .qty { display: flex; align-items: center; gap: 8px; }
-  .qty button {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--ink);
-    font-size: 15px;
-    cursor: pointer;
-    display: grid;
-    place-items: center;
-    transition: all 0.15s ease;
-  }
-  .qty button:hover:not(:disabled) {
-    background: var(--olive);
-    border-color: var(--olive);
-    color: #fff;
-  }
-  .qty button:disabled { opacity: 0.35; cursor: not-allowed; }
-  .qty span { width: 18px; text-align: center; font-size: 13px; font-weight: 600; }
-
-  textarea {
-    width: 100%;
-    min-height: 130px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px 14px;
-    font-family: inherit;
-    font-size: 13px;
-    color: var(--ink);
-    background: #fff;
-    resize: vertical;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  textarea:focus { border-color: var(--olive); }
-  .summary-box {
-    margin-top: 18px;
-    border-top: 1px solid var(--border);
-    padding-top: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 13px;
-  }
-  .summary-row { display: flex; justify-content: space-between; color: var(--muted); }
-  .summary-row.total { color: var(--ink); font-weight: 600; font-size: 15px; margin-top: 6px; }
-
-  .panel-footer {
-    border-top: 1px solid var(--border);
-    padding: 16px 20px;
-    background: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .price-total small {
-    display: block;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--muted);
-  }
-  .price-total strong { font-size: 20px; font-weight: 600; }
-  .cta {
-    flex: 1;
-    background: var(--olive);
-    color: #FAF8F3;
-    border: none;
-    border-radius: 999px;
-    padding: 13px 18px;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-    transition: background 0.2s ease, opacity 0.2s ease;
-  }
-  .cta:hover:not(:disabled) { background: #4a511b; }
-  .cta:disabled { opacity: 0.4; cursor: not-allowed; }
-
-  .toast {
-    position: fixed;
-    top: 20px;
-    left: 50%;
-    transform: translateX(-50%) translateY(-16px);
-    background: var(--ink);
-    color: #FAF8F3;
-    padding: 10px 18px;
-    border-radius: 999px;
-    font-size: 12px;
-    opacity: 0;
-    pointer-events: none;
-    transition: all 0.25s ease;
-    z-index: 20;
-  }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-  @media (max-width: 820px) {
-    html, body { overflow: auto; }
-    .app { grid-template-columns: 1fr; height: auto; }
-    .stage { height: 70vh; }
-    .panel { border-left: none; border-top: 1px solid var(--border); }
-    .tools { width: 170px; top: 70px; right: 8px; padding: 8px; }
-    .editor { top: auto; left: 8px; right: auto; bottom: 64px; }
-    .row input { width: 80px; }
-  }
+:root{--bg:#F2EFE7;--panel:#FAF8F3;--ink:#2B2623;--muted:#6F6A63;--olive:#3f4230;--border:rgba(43,38,35,.12)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Poppins',sans-serif}
+.app{display:grid;grid-template-columns:1fr 370px;height:100vh}
+.stage{position:relative;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 42%,#FAF8F3 0%,#EFEBE1 72%,#E7E1D4 100%)}
+#canvas-wrap{position:absolute;inset:0;cursor:grab;touch-action:none}
+#canvas-wrap:active{cursor:grabbing}
+.stage-brand{position:absolute;top:24px;left:28px;z-index:2;pointer-events:none}
+#logo{height:40px;max-width:180px;display:block}
+.stage-actions{position:absolute;bottom:22px;left:24px;display:flex;gap:8px;z-index:2}
+.pill-btn{background:rgba(250,248,243,.92);border:1px solid var(--border);color:var(--ink);font:500 12px 'Poppins',sans-serif;padding:8px 14px;border-radius:999px;cursor:pointer}
+.pill-btn:hover{background:#fff;border-color:var(--olive)}
+.tools{position:absolute;top:16px;right:16px;z-index:3;display:flex;flex-direction:column;gap:8px;padding:12px;width:210px;background:rgba(250,248,243,.93);border:1px solid var(--border);border-radius:14px;font-size:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.row input{width:120px;accent-color:var(--olive)}
+.editor{top:auto;bottom:70px;max-height:calc(100% - 180px);overflow-y:auto}
+.editor[hidden],.loading-badge[hidden]{display:none}
+.editor input{width:100%;accent-color:var(--ink)}
+#pad{position:relative;flex-shrink:0;width:130px;height:130px;margin:4px auto;border-radius:50%;background:#fff;border:1px solid var(--border);cursor:crosshair;touch-action:none}
+#pad-dot{position:absolute;width:18px;height:18px;border-radius:50%;background:var(--ink);transform:translate(-50%,-50%);pointer-events:none}
+#ed-del{color:#a8433f;border-color:#e5bcb8}
+.loading-badge{position:absolute;bottom:24px;right:20px;z-index:3;pointer-events:none;background:var(--panel);border:1px solid var(--border);padding:6px 12px;border-radius:999px;font-size:11px;color:var(--muted)}
+.panel{background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;height:100%;overflow:hidden}
+.steps{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border)}
+.step-tab{background:none;border:0;border-bottom:2px solid transparent;padding:16px 12px;font:500 12px 'Poppins',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);cursor:pointer}
+.step-tab.active{color:var(--ink);border-bottom-color:var(--olive)}
+.panel-body{flex:1;overflow-y:auto;padding:22px 20px}
+.section-title{font:400 20px 'Bricolage Grotesque',sans-serif;margin-bottom:4px}
+.section-sub{font-size:12px;color:var(--muted);margin-bottom:18px;line-height:1.45}
+.label{display:flex;justify-content:space-between;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px}
+.size-btn{background:none;border:1px solid var(--border);border-radius:10px;padding:10px 6px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.size-btn strong{display:block;font-size:13px}
+.size-btn span{display:block;font-size:11px;opacity:.7}
+.size-btn.active{background:var(--olive);border-color:var(--olive);color:#FAF8F3}
+.progress-wrap{margin-bottom:18px}
+.progress-bar{height:4px;background:rgba(43,38,35,.1);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:var(--olive);transition:width .25s}
+.flower-list{display:flex;flex-direction:column;gap:10px}
+.flower-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.flower-name{font-size:14px;font-weight:500}
+.flower-price{font-size:11px;color:var(--muted)}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:var(--bg);color:var(--ink);font-size:15px;cursor:pointer}
+.qty button:hover:not(:disabled){background:var(--olive);color:#fff}
+.qty button:disabled{opacity:.35;cursor:not-allowed}
+.qty span{width:18px;text-align:center;font-size:13px;font-weight:600}
+textarea{width:100%;min-height:130px;border:1px solid var(--border);border-radius:12px;padding:12px 14px;font:13px 'Poppins',sans-serif;color:var(--ink);background:#fff;resize:vertical}
+textarea:focus{border-color:var(--olive)}
+.summary-box{margin-top:18px;border-top:1px solid var(--border);padding-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.summary-row{display:flex;justify-content:space-between;color:var(--muted)}
+.summary-row.total{color:var(--ink);font-weight:600;font-size:15px}
+.panel-footer{border-top:1px solid var(--border);padding:16px 20px;background:#fff;display:flex;align-items:center;gap:12px}
+.price-total small{display:block;font-size:10px;text-transform:uppercase;color:var(--muted)}
+.price-total strong{font-size:20px}
+.cta{flex:1;background:var(--olive);color:#FAF8F3;border:0;border-radius:999px;padding:13px 18px;font:500 13px 'Poppins',sans-serif;cursor:pointer}
+.cta:disabled{opacity:.4;cursor:not-allowed}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#FAF8F3;padding:10px 18px;border-radius:999px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+.toast.show{opacity:1}
+@media (max-width:820px){
+  html,body{overflow:auto}
+  .app{grid-template-columns:1fr;height:auto}
+  .stage{height:70vh}
+  .panel{border-left:0;border-top:1px solid var(--border)}
+  .tools{width:170px;top:70px;right:8px;padding:8px}
+  .editor{top:auto;left:8px;right:auto;bottom:64px}
+  .row input{width:80px}
+}
 </style>
 </head>
 <body>
 <div class="app">
-  <!-- Visor 3D -->
   <div class="stage">
-    <div class="stage-brand">
-      <img id="logo" src="logo.svg" alt="Bloomel" onerror="this.style.visibility='hidden'">
-    </div>
-
+    <div class="stage-brand"><img id="logo" src="logo.svg" alt="Bloomel" onerror="this.style.visibility='hidden'"></div>
     <div class="tools">
       <label class="row">Apertura <input type="range" id="spread" min="0.6" max="1.3" step="0.05" value="1"></label>
       <button type="button" class="pill-btn" id="top-view">Vista superior</button>
     </div>
-
+    <div id="canvas-wrap"></div>
     <div class="tools editor" id="editor" hidden>
-      <label class="row">Altura <input type="range" id="ed-h" min="0.8" max="1.3" step="0.02"></label>
-      <label class="row">Rotación <input type="range" id="ed-rot" min="0" max="360"></label>
+      <div class="row"><b>Altura</b><output id="out-h"></output></div>
+      <input type="range" id="ed-h" aria-label="Altura" min="0.8" max="1.3" step="0.01">
+      <b>Posición</b>
+      <div id="pad"><i id="pad-dot"></i></div>
+      <div class="row"><b>Rotación</b><output id="out-rot"></output></div>
+      <input type="range" id="ed-rot" aria-label="Rotación" min="0" max="360" step="1">
+      <div class="row"><b>Inclinación</b><output id="out-tilt"></output></div>
+      <input type="range" id="ed-tilt" aria-label="Inclinación" min="-35" max="35" step="1">
       <button type="button" class="pill-btn" id="ed-del">Quitar esta flor</button>
     </div>
-
-    <div id="canvas-wrap"></div>
-
     <div class="stage-actions">
       <button class="pill-btn" id="btn-arrange" type="button">Auto-acomodar</button>
       <button class="pill-btn" id="btn-clear" type="button">Limpiar</button>
@@ -379,56 +103,35 @@
     <div class="loading-badge" id="loading-badge">Cargando envoltorio…</div>
   </div>
 
-  <!-- Panel lateral -->
   <aside class="panel">
     <div class="steps">
       <button class="step-tab active" data-step="1" type="button">1. Flores</button>
       <button class="step-tab" data-step="2" type="button">2. Dedicatoria</button>
     </div>
-
-    <!-- Paso 1 -->
     <div class="panel-body" id="step-1">
       <h2 class="section-title">Arma tu ramo</h2>
-      <p class="section-sub">Elige el tamaño y añade tus flores favoritas. Los modelos se cargan al seleccionarlos.</p>
-
+      <p class="section-sub">Elige el tamaño y añade tus flores favoritas.</p>
       <div class="label">Tamaño del ramo</div>
       <div class="sizes" id="size-group"></div>
-
       <div class="progress-wrap">
-        <div class="label">
-          <span>Tallos seleccionados</span>
-          <span id="stem-counter">0 / 12</span>
-        </div>
-        <div class="progress-bar">
-          <div class="progress-fill" id="stem-progress" style="width: 0%"></div>
-        </div>
+        <div class="label"><span>Tallos seleccionados</span><span id="stem-counter"></span></div>
+        <div class="progress-bar"><div class="progress-fill" id="stem-progress"></div></div>
       </div>
-
       <div class="label">Flores</div>
       <div class="flower-list" id="flower-list"></div>
     </div>
-
-    <!-- Paso 2 -->
-    <div class="panel-body" id="step-2" style="display:none;">
+    <div class="panel-body" id="step-2" style="display:none">
       <h2 class="section-title">Dedicatoria</h2>
-      <p class="section-sub">Opcional. Escribe el mensaje que irá impreso en nuestra tarjeta minimalista.</p>
-
-      <div class="label">Tu mensaje</div>
+      <p class="section-sub">Opcional. Escribe el mensaje que irá impreso en nuestra tarjeta.</p>
       <textarea id="card-note" maxlength="240" placeholder="Ej: Feliz día, con todo mi cariño..."></textarea>
-
       <div class="summary-box" id="order-summary"></div>
     </div>
-
     <div class="panel-footer">
-      <div class="price-total">
-        <small>Total estimado</small>
-        <strong id="total-price">S/ 0</strong>
-      </div>
+      <div class="price-total"><small>Total estimado</small><strong id="total-price">S/ 0</strong></div>
       <button class="cta" id="cta-btn" type="button">Continuar</button>
     </div>
   </aside>
 </div>
-
 <div class="toast" id="toast"></div>
 
 <script type="module">
@@ -436,49 +139,35 @@ import * as THREE from "https://esm.sh/three@0.160.0";
 import { GLTFLoader } from "https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "https://esm.sh/three@0.160.0/examples/jsm/loaders/DRACOLoader.js";
 
-// ---------------- Configuración de GitHub ----------------
 const BASE_URL = "https://cdn.jsdelivr.net/gh/gabrielescalante07r-stack/components@main/models/";
 
-// ---------------- Catálogo y Estado ----------------
+// ---------- Ajustes de separación ----------
+const MAX_SPREAD_RADIUS = 0.55; // ancho del ramo
+const MAX_GAP = 0.8;            // distancia máxima entre flores (0 a 1)
+
 const SIZES = [
   { id: "small", name: "Pequeño", max: 6, base: 45 },
   { id: "medium", name: "Mediano", max: 12, base: 70 },
   { id: "large", name: "Grande", max: 20, base: 105 },
 ];
-
 const SCALE = { small: 0.84, medium: 1, large: 1.22 };
-
 const FLOWERS = [
-  ["rose", "Rosa", 12],
-  ["tulip", "Tulipán", 14],
-  ["dahlia", "Dalia", 16],
-  ["gerbera", "Gerbera", 11],
-  ["daisy", "Margarita", 10],
-  ["orchid", "Orquídea", 22],
-  ["carnation", "Clavel", 8],
-  ["sunflower", "Girasol", 15],
-  ["lily", "Lirio", 16],
+  ["rose", "Rosa", 12], ["tulip", "Tulipán", 14], ["dahlia", "Dalia", 16],
+  ["gerbera", "Gerbera", 11], ["daisy", "Margarita", 10], ["orchid", "Orquídea", 22],
+  ["carnation", "Clavel", 8], ["sunflower", "Girasol", 15], ["lily", "Lirio", 16],
 ].map(([id, name, price]) => ({ id, name, price }));
 
-// Inicia vacío: solo se carga y muestra el papel
-const state = {
-  step: 1,
-  size: "medium",
-  counts: {},
-  note: "",
-  seed: 1,
-};
-
+const state = { step: 1, size: "medium", counts: {}, note: "", seed: 1 };
 const getSize = () => SIZES.find((s) => s.id === state.size);
 const getTotalStems = () => Object.values(state.counts).reduce((a, b) => a + b, 0);
-const getTotalPrice = () => {
-  const s = getSize();
-  const flowersCost = FLOWERS.reduce((sum, f) => sum + (state.counts[f.id] || 0) * f.price, 0);
-  return s.base + flowersCost;
-};
+const getTotalPrice = () =>
+  FLOWERS.reduce((sum, f) => sum + (state.counts[f.id] || 0) * f.price, getSize().base);
 
-// ---------------- Escena Three.js ----------------
-const wrap = document.getElementById("canvas-wrap");
+const $ = (id) => document.getElementById(id);
+const wrap = $("canvas-wrap");
+const editor = $("editor");
+
+// ---------- Escena ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -490,189 +179,136 @@ wrap.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xcac2b4, 1.25));
 
-// Iluminación neutra para respetar los colores originales de los GLB
-const hemi = new THREE.HemisphereLight(0xffffff, 0xcac2b4, 1.25);
-scene.add(hemi);
-
-const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.8);
-keyLight.position.set(-3, 5, 4);
+function addLight(color, intensity, x, y, z) {
+  const l = new THREE.DirectionalLight(color, intensity);
+  l.position.set(x, y, z);
+  scene.add(l);
+  return l;
+}
+const keyLight = addLight(0xfffaf2, 1.8, -3, 5, 4);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(2048, 2048);
 Object.assign(keyLight.shadow.camera, { left: -2, right: 2, top: 3, bottom: -2 });
 keyLight.shadow.bias = -0.0004;
 keyLight.shadow.normalBias = 0.015;
-scene.add(keyLight);
+addLight(0xf2f4f7, 0.9, 3.5, 2.5, 3);
+addLight(0xffffff, 0.5, 0, 3, -4);
 
-const fillLight = new THREE.DirectionalLight(0xf2f4f7, 0.9);
-fillLight.position.set(3.5, 2.5, 3);
-scene.add(fillLight);
-
-const rimLight = new THREE.DirectionalLight(0xffffff, 0.5);
-rimLight.position.set(0, 3, -4);
-scene.add(rimLight);
-
-const bouquetRoot = new THREE.Group();
-scene.add(bouquetRoot);
-
-// Sombra suave en el suelo
 const shadowPlane = new THREE.Mesh(
   new THREE.CircleGeometry(1.1, 48).rotateX(-Math.PI / 2),
   new THREE.MeshBasicMaterial({ color: 0x2b2623, transparent: true, opacity: 0.06 })
 );
 shadowPlane.position.y = -0.88;
-bouquetRoot.add(shadowPlane);
-
 const wrapGroup = new THREE.Group();
 const flowersGroup = new THREE.Group();
-bouquetRoot.add(wrapGroup);
-bouquetRoot.add(flowersGroup);
+scene.add(shadowPlane, wrapGroup, flowersGroup);
 
-// ---------------- Carga de Modelos GLB (Bajo demanda) ----------------
+// ---------- Modelos ----------
 const MODELS = {};
 const LOADING = new Set();
 let wrapModel = null;
 
-const loadingBadge = document.getElementById("loading-badge");
-
 function setBadge(text) {
-  if (!text) {
-    loadingBadge.hidden = true;
-  } else {
-    loadingBadge.textContent = text;
-    loadingBadge.hidden = false;
-  }
+  $("loading-badge").textContent = text || "";
+  $("loading-badge").hidden = !text;
 }
 
-// Normaliza el modelo: base en y=0 y centrado suavizado para tallos curvos
-function normalizeModel(sceneObj, targetHeight) {
-  const box = new THREE.Box3().setFromObject(sceneObj);
+function normalizeModel(obj, height) {
+  const box = new THREE.Box3().setFromObject(obj);
   const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
-
-  const maxDim = Math.max(size.x, size.y, size.z) || 1;
-  const s = targetHeight / (size.y || maxDim);
-  sceneObj.scale.setScalar(s);
-
-  sceneObj.position.set(
-    -center.x * s * 0.5,
-    -box.min.y * s,
-    -center.z * s * 0.5
-  );
-
-  const container = new THREE.Group();
-  container.add(sceneObj);
-  return container;
+  const c = box.getCenter(new THREE.Vector3());
+  const s = height / (size.y || Math.max(size.x, size.z) || 1);
+  obj.scale.setScalar(s);
+  obj.position.set(-c.x * s * 0.5, -box.min.y * s, -c.z * s * 0.5);
+  obj.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  return new THREE.Group().add(obj);
 }
 
-const dracoLoader = new DRACOLoader();
-dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
-
+const draco = new DRACOLoader();
+draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
 const loader = new GLTFLoader();
-loader.setDRACOLoader(dracoLoader);
+loader.setDRACOLoader(draco);
 
-// Al inicio SOLO se carga el papel
-loader.load(
-  `${BASE_URL}paperwrapped-v1.glb`,
-  (gltf) => {
-    const raw = gltf.scene;
-    raw.traverse((o) => {
-      if (o.isMesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
-    });
-    wrapModel = normalizeModel(raw, 2.25);
-    buildWrap();
-    setBadge(null);
-  },
+loader.load(`${BASE_URL}paperwrapped-v1.glb`,
+  (gltf) => { wrapModel = normalizeModel(gltf.scene, 2.25); buildWrap(); setBadge(); },
   undefined,
-  () => {
-    console.warn("No se pudo cargar paperwrapped-v1.glb");
-    setBadge(null);
-  }
+  () => { setBadge(); showToast("No se pudo cargar el envoltorio"); }
 );
 
-// Carga una flor únicamente cuando el usuario la añade
 function ensureFlowerLoaded(id) {
   if (MODELS[id] || LOADING.has(id)) return;
   LOADING.add(id);
-  const info = FLOWERS.find((f) => f.id === id);
-  setBadge(`Cargando ${info ? info.name : id}…`);
+  const { name } = FLOWERS.find((f) => f.id === id);
+  setBadge(`Cargando ${name}…`);
+  const done = () => { LOADING.delete(id); if (!LOADING.size) setBadge(); };
 
-  loader.load(
-    `${BASE_URL}${id}-v1.glb`,
-    (gltf) => {
-      const raw = gltf.scene;
-      raw.traverse((o) => {
-        if (o.isMesh) {
-          o.castShadow = true;
-          o.receiveShadow = true;
-        }
-      });
-      MODELS[id] = normalizeModel(raw, 1.0);
-      LOADING.delete(id);
-      if (LOADING.size === 0) setBadge(null);
-      rebuildBouquet();
-    },
+  loader.load(`${BASE_URL}${id}-v1.glb`,
+    (gltf) => { MODELS[id] = normalizeModel(gltf.scene, 1); done(); rebuildBouquet(); },
     undefined,
     () => {
-      console.warn(`No se pudo cargar ${id}-v1.glb`);
-      LOADING.delete(id);
-      if (LOADING.size === 0) setBadge(null);
+      // Si no carga, no se cobra
+      done();
+      delete state.counts[id];
+      renderUI();
+      rebuildBouquet();
+      showToast(`No se pudo cargar ${name}. Intenta de nuevo.`);
     }
   );
 }
 
-// ---------------- Envoltorio ----------------
 let builtSize = "";
 function buildWrap() {
-  if (!wrapModel) return;
-  if (builtSize === state.size && wrapGroup.children.length > 0) return;
+  if (!wrapModel || builtSize === state.size) return;
   builtSize = state.size;
   wrapGroup.clear();
-  const k = SCALE[state.size];
   const w = wrapModel.clone(true);
-  w.scale.setScalar(k);
+  w.scale.setScalar(SCALE[state.size]);
   w.position.y = -0.88;
   wrapGroup.add(w);
 }
 
-// ---------------- Flores ----------------
-function createFlower(type, len, isSelected) {
-  const g = new THREE.Group();
-  if (!MODELS[type]) return g;
+// ---------- Tallos ----------
+let stems = [], nextUid = 1, selected = null, spread = 1;
+const BASE = new THREE.Vector3(0, -0.05, 0);
+const UP = new THREE.Vector3(0, 1, 0);
 
-  const model = MODELS[type].clone(true);
-  model.scale.setScalar(len);
-
-  // Colores y texturas originales del GLB
-  model.traverse((o) => {
-    if (o.isMesh && o.material) {
-      if (isSelected) {
-        o.material = o.material.clone();
-        if (o.material.emissive) {
-          o.material.emissive.setHex(0x3a2a10);
-          o.material.emissiveIntensity = 0.35;
-        }
-      }
-      o.castShadow = true;
-      o.receiveShadow = true;
-    }
-  });
-
-  g.add(model);
-  return g;
+function clampStem(s) {
+  const l = Math.max(1, Math.hypot(s.x, s.z));
+  s.x /= l;
+  s.z /= l;
 }
 
-// ---------------- Posicionamiento de tallos ----------------
-let stems = [], nextUid = 1, selected = null, spread = 1;
-const BASE = new THREE.Vector3(0, -0.05, 0); // Dentro del lazo
-const UP = new THREE.Vector3(0, 1, 0);
-const MAX_SPREAD_RADIUS = 0.42; // Mantiene los tallos dentro del cono de papel
+// Empuja las flores que están demasiado juntas; "fixed" no se mueve
+function separate(fixed) {
+  const gap = Math.min(MAX_GAP, 1.7 / Math.sqrt(stems.length || 1));
+  const moved = new Set();
+  for (let it = 0; it < 30; it++) {
+    for (let i = 0; i < stems.length; i++) {
+      for (let j = i + 1; j < stems.length; j++) {
+        const a = stems[i], b = stems[j];
+        const dx = b.x - a.x, dz = b.z - a.z;
+        const d = Math.hypot(dx, dz);
+        const push = gap - d;
+        if (push < 0.001) continue;
+        const ux = d ? dx / d : 1, uz = d ? dz / d : 0;
+        const wa = a === fixed ? 0 : b === fixed ? 1 : 0.5;
+        a.x -= ux * push * wa;       a.z -= uz * push * wa;
+        b.x += ux * push * (1 - wa); b.z += uz * push * (1 - wa);
+        clampStem(a);
+        clampStem(b);
+        if (wa > 0) moved.add(a);
+        if (wa < 1) moved.add(b);
+      }
+    }
+  }
+  return moved;
+}
 
 function syncStems() {
   const total = getTotalStems() || 1;
+  let added = false;
   FLOWERS.forEach((f) => {
     const mine = stems.filter((s) => s.type === f.id);
     const want = state.counts[f.id] || 0;
@@ -682,57 +318,97 @@ function syncStems() {
       let slot = 0;
       while (used.has(slot)) slot++;
       const a = slot * 2.39996 + state.seed * 0.7;
-      const r = 0.18 + Math.sqrt((slot + 0.35) / Math.max(total, getSize().max)) * 0.67;
+      const r = Math.min(1, 0.2 + Math.sqrt((slot + 0.35) / Math.max(total, 5)) * 0.75);
       stems.push({
-        uid: nextUid++,
-        slot,
-        type: f.id,
-        x: Math.cos(a) * r,
-        z: Math.sin(a) * r,
-        h: 0.94 + ((slot % 3) * 0.08),
-        rot: (slot * 137.5) % 360,
+        uid: nextUid++, slot, type: f.id,
+        x: Math.cos(a) * r, z: Math.sin(a) * r,
+        h: 0.92 + (slot % 3) * 0.11,
+        rot: Math.round((slot * 137.5) % 360),
+        tilt: 0,
       });
+      added = true;
     }
   });
+  if (added) separate(stems.find((s) => s.uid === selected));
+}
+
+function createFlower(type, len, isSelected) {
+  const g = new THREE.Group();
+  if (!MODELS[type]) return g;
+  const model = MODELS[type].clone(true);
+  model.scale.setScalar(len);
+  if (isSelected) {
+    model.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      o.material = o.material.clone();
+      o.userData.cloned = true;
+      if (o.material.emissive) {
+        o.material.emissive.setHex(0x3a2a10);
+        o.material.emissiveIntensity = 0.35;
+      }
+    });
+  }
+  g.add(model);
+  return g;
 }
 
 function placeFlower(s) {
-  const k = SCALE[state.size];
-  const distFromCenter = Math.hypot(s.x, s.z);
-  const maxRadius = MAX_SPREAD_RADIUS * k * spread;
-  const head = new THREE.Vector3(
-    s.x * maxRadius,
-    (1.62 - 0.34 * (distFromCenter * distFromCenter)) * s.h,
-    s.z * maxRadius
-  );
-  const dir = head.sub(BASE);
+  const radius = MAX_SPREAD_RADIUS * SCALE[state.size] * spread;
+  const dist = Math.hypot(s.x, s.z);
+  const dir = new THREE.Vector3(s.x * radius, (1.62 - 0.34 * dist * dist) * s.h, s.z * radius).sub(BASE);
   const fl = createFlower(s.type, dir.length(), s.uid === selected);
   fl.position.copy(BASE);
   fl.quaternion.setFromUnitVectors(UP, dir.normalize());
   fl.rotateY(THREE.MathUtils.degToRad(s.rot));
+  fl.rotateX(THREE.MathUtils.degToRad(s.tilt));
   fl.userData.uid = s.uid;
   return fl;
+}
+
+const freeFlower = (g) => g.traverse((o) => o.userData.cloned && o.material.dispose());
+
+function syncEditor() {
+  const s = stems.find((x) => x.uid === selected);
+  editor.hidden = !s;
+  if (!s) return;
+  for (const k of ["h", "rot", "tilt"]) {
+    $("ed-" + k).value = s[k];
+    $("out-" + k).textContent = k === "h" ? s.h.toFixed(2) : `${Math.round(s[k])}°`;
+  }
+  $("pad-dot").style.left = `${(s.x + 1) * 50}%`;
+  $("pad-dot").style.top = `${(s.z + 1) * 50}%`;
+}
+
+function redraw(s) {
+  const old = flowersGroup.children.find((c) => c.userData.uid === s.uid);
+  if (old) { freeFlower(old); flowersGroup.remove(old); }
+  flowersGroup.add(placeFlower(s));
+}
+
+// Actualiza la flor editada y las vecinas que haya empujado
+function updateStem(s, push) {
+  const moved = push ? separate(s) : new Set();
+  moved.add(s);
+  moved.forEach(redraw);
+  syncEditor();
 }
 
 function rebuildBouquet() {
   buildWrap();
   syncStems();
+  flowersGroup.children.forEach(freeFlower);
   flowersGroup.clear();
-  stems.forEach((s) => flowersGroup.add(placeFlower(s)));
   if (!stems.some((s) => s.uid === selected)) selected = null;
-  editor.hidden = !selected;
-  const s = stems.find((x) => x.uid === selected);
-  if (s) ["h", "rot"].forEach((k) => ($("ed-" + k).value = s[k]));
+  stems.forEach((s) => flowersGroup.add(placeFlower(s)));
+  syncEditor();
 }
 
-// ---------------- Cámara 360° y arrastre de flores ----------------
-const $ = (id) => document.getElementById(id);
-const editor = $("editor");
+// ---------- Cámara y arrastre ----------
 const view = { theta: 0, phi: 1.3, dist: 7.4 };
 const pointers = new Map();
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
 const dragPlane = new THREE.Plane(UP, 0);
-let dragStem = null, pinch = 0;
+let dragStem = null, pinch = 0, down = null;
 const zoom = (d) => (view.dist = THREE.MathUtils.clamp(d, 4, 10));
 
 function aim(e) {
@@ -744,20 +420,20 @@ function aim(e) {
 wrap.addEventListener("pointerdown", (e) => {
   wrap.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, e);
-  if (pointers.size > 1) { dragStem = null; return; }
+  if (pointers.size > 1) { dragStem = down = null; return; }
   aim(e);
   const found = ray.intersectObjects(flowersGroup.children, true)[0];
   let o = found?.object;
   while (o && !o.userData.uid) o = o.parent;
-  selected = o ? o.userData.uid : null;
-  dragStem = stems.find((s) => s.uid === selected) || null;
-  if (found) dragPlane.constant = -found.point.y;
-  if (dragStem && ray.ray.intersectPlane(dragPlane, hit)) {
-    const scaleR = MAX_SPREAD_RADIUS * SCALE[state.size] * spread;
-    dragStem.off = [
-      dragStem.x - hit.x / scaleR,
-      dragStem.z - hit.z / scaleR,
-    ];
+  dragStem = null;
+  down = o ? null : { x: e.clientX, y: e.clientY };
+  if (!o) return; // tocar el fondo gira la cámara sin perder la selección
+  selected = o.userData.uid;
+  dragStem = stems.find((s) => s.uid === selected);
+  dragPlane.constant = -found.point.y;
+  if (ray.ray.intersectPlane(dragPlane, hit)) {
+    const r = MAX_SPREAD_RADIUS * SCALE[state.size] * spread;
+    dragStem.off = [dragStem.x - hit.x / r, dragStem.z - hit.z / r];
   }
   rebuildBouquet();
 });
@@ -771,33 +447,51 @@ wrap.addEventListener("pointermove", (e) => {
     const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
     if (pinch) zoom(view.dist * (pinch / d));
     pinch = d;
-    return;
-  }
-  if (dragStem?.off) {
+  } else if (dragStem?.off) {
     aim(e);
     if (!ray.ray.intersectPlane(dragPlane, hit)) return;
-    const scaleR = MAX_SPREAD_RADIUS * SCALE[state.size] * spread;
-    let x = hit.x / scaleR + dragStem.off[0];
-    let z = hit.z / scaleR + dragStem.off[1];
-    const l = Math.max(1, Math.hypot(x, z));
-    dragStem.x = x / l;
-    dragStem.z = z / l;
-    rebuildBouquet();
+    const r = MAX_SPREAD_RADIUS * SCALE[state.size] * spread;
+    dragStem.x = hit.x / r + dragStem.off[0];
+    dragStem.z = hit.z / r + dragStem.off[1];
+    clampStem(dragStem);
+    updateStem(dragStem, true);
   } else {
     view.theta -= (e.clientX - prev.clientX) * 0.008;
     view.phi = THREE.MathUtils.clamp(view.phi - (e.clientY - prev.clientY) * 0.006, 0.05, 1.65);
   }
 });
 
-const release = (e) => { pointers.delete(e.pointerId); dragStem = null; pinch = 0; };
+function release(e) {
+  // Un clic simple en el fondo quita la selección
+  if (down && e.type === "pointerup" && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) {
+    selected = null;
+    rebuildBouquet();
+  }
+  pointers.delete(e.pointerId);
+  dragStem = down = null;
+  pinch = 0;
+}
 wrap.addEventListener("pointerup", release);
 wrap.addEventListener("pointercancel", release);
 wrap.addEventListener("wheel", (e) => { e.preventDefault(); zoom(view.dist + e.deltaY * 0.004); }, { passive: false });
 
-["h", "rot"].forEach((k) => $("ed-" + k).addEventListener("input", (e) => {
+// ---------- Editor de flor ----------
+["h", "rot", "tilt"].forEach((k) => $("ed-" + k).addEventListener("input", (e) => {
   const s = stems.find((x) => x.uid === selected);
-  if (s) { s[k] = Number(e.target.value); rebuildBouquet(); }
+  if (s) { s[k] = Number(e.target.value); updateStem(s); }
 }));
+
+function movePad(e) {
+  const s = stems.find((x) => x.uid === selected);
+  if (!s) return;
+  const b = $("pad").getBoundingClientRect();
+  s.x = ((e.clientX - b.left) / b.width) * 2 - 1;
+  s.z = ((e.clientY - b.top) / b.height) * 2 - 1;
+  clampStem(s);
+  updateStem(s, true);
+}
+$("pad").addEventListener("pointerdown", (e) => { $("pad").setPointerCapture(e.pointerId); movePad(e); });
+$("pad").addEventListener("pointermove", (e) => { if ($("pad").hasPointerCapture(e.pointerId)) movePad(e); });
 
 $("ed-del").addEventListener("click", () => {
   const i = stems.findIndex((s) => s.uid === selected);
@@ -812,12 +506,10 @@ $("spread").addEventListener("input", (e) => { spread = Number(e.target.value); 
 $("top-view").addEventListener("click", () => (view.phi = view.phi < 0.3 ? 1.3 : 0.05));
 
 function resize() {
-  const w = wrap.clientWidth;
-  const h = wrap.clientHeight;
+  const w = wrap.clientWidth, h = wrap.clientHeight;
   if (!w || !h) return;
   renderer.setSize(w, h, false);
-  renderer.domElement.style.width = "100%";
-  renderer.domElement.style.height = "100%";
+  renderer.domElement.style.width = renderer.domElement.style.height = "100%";
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
@@ -827,28 +519,17 @@ resize();
 function animate() {
   requestAnimationFrame(animate);
   const { theta, phi, dist } = view;
-  camera.position.set(
-    dist * Math.sin(phi) * Math.sin(theta),
-    0.55 + dist * Math.cos(phi),
-    dist * Math.sin(phi) * Math.cos(theta)
-  );
-  camera.position.multiplyScalar(camera.aspect < 0.9 ? 1.2 : 1);
+  camera.position
+    .set(dist * Math.sin(phi) * Math.sin(theta), 0.55 + dist * Math.cos(phi), dist * Math.sin(phi) * Math.cos(theta))
+    .multiplyScalar(camera.aspect < 0.9 ? 1.2 : 1);
   camera.lookAt(0, 0.55, 0);
   renderer.render(scene, camera);
 }
 animate();
 
-// ---------------- Render de UI ----------------
-const sizeGroup = document.getElementById("size-group");
-const flowerList = document.getElementById("flower-list");
-const stemCounter = document.getElementById("stem-counter");
-const stemProgress = document.getElementById("stem-progress");
-const totalPriceEl = document.getElementById("total-price");
-const ctaBtn = document.getElementById("cta-btn");
-const orderSummary = document.getElementById("order-summary");
-
+// ---------- Interfaz ----------
 function showToast(msg) {
-  const t = document.getElementById("toast");
+  const t = $("toast");
   t.textContent = msg;
   t.classList.add("show");
   clearTimeout(window.__tt);
@@ -856,137 +537,88 @@ function showToast(msg) {
 }
 
 function renderUI() {
-  const curSize = getSize();
-  const totalStems = getTotalStems();
+  const size = getSize(), total = getTotalStems(), price = getTotalPrice();
 
-  sizeGroup.innerHTML = SIZES.map(
-    (s) => `
+  $("size-group").innerHTML = SIZES.map((s) => `
     <button class="size-btn ${s.id === state.size ? "active" : ""}" data-size="${s.id}" type="button">
-      <strong>${s.name}</strong>
-      <span>${s.max} tallos</span>
-    </button>`
-  ).join("");
+      <strong>${s.name}</strong><span>${s.max} tallos</span>
+    </button>`).join("");
 
-  sizeGroup.querySelectorAll(".size-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.size = btn.dataset.size;
-      const max = getSize().max;
-      while (getTotalStems() > max) {
-        const f = FLOWERS.find((x) => state.counts[x.id] > 0);
-        if (!f) break;
-        state.counts[f.id]--;
-      }
-      renderUI();
-      rebuildBouquet();
-    });
-  });
+  $("stem-counter").textContent = `${total} / ${size.max}`;
+  $("stem-progress").style.width = `${Math.min(100, (total / size.max) * 100)}%`;
 
-  stemCounter.textContent = `${totalStems} / ${curSize.max}`;
-  stemProgress.style.width = `${Math.min(100, (totalStems / curSize.max) * 100)}%`;
-
-  flowerList.innerHTML = FLOWERS.map((f) => {
+  $("flower-list").innerHTML = FLOWERS.map((f) => {
     const qty = state.counts[f.id] || 0;
-    const canAdd = totalStems < curSize.max;
     return `
-      <div class="flower-card">
-        <div class="flower-info">
-          <div class="flower-name">${f.name} <span class="flower-price">S/ ${f.price}</span></div>
-        </div>
-        <div class="qty">
-          <button data-dec="${f.id}" ${qty <= 0 ? "disabled" : ""} type="button">−</button>
-          <span>${qty}</span>
-          <button data-inc="${f.id}" ${!canAdd ? "disabled" : ""} type="button">+</button>
-        </div>
-      </div>`;
+    <div class="flower-card">
+      <div class="flower-name">${f.name} <span class="flower-price">S/ ${f.price}</span></div>
+      <div class="qty">
+        <button data-dec="${f.id}" ${qty ? "" : "disabled"} type="button">−</button>
+        <span>${qty}</span>
+        <button data-inc="${f.id}" ${total < size.max ? "" : "disabled"} type="button">+</button>
+      </div>
+    </div>`;
   }).join("");
 
-  flowerList.querySelectorAll("[data-inc]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const id = b.dataset.inc;
-      if (getTotalStems() < getSize().max) {
-        state.counts[id] = (state.counts[id] || 0) + 1;
-        ensureFlowerLoaded(id);
-        renderUI();
-        rebuildBouquet();
-      }
-    })
-  );
+  $("total-price").textContent = `S/ ${price}`;
+  $("cta-btn").disabled = !total;
+  $("cta-btn").textContent = state.step === 1 ? "Continuar" : "Añadir al carrito";
 
-  flowerList.querySelectorAll("[data-dec]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const id = b.dataset.dec;
-      if ((state.counts[id] || 0) > 0) {
-        state.counts[id]--;
-        renderUI();
-        rebuildBouquet();
-      }
-    })
-  );
-
-  const totalPrice = getTotalPrice();
-  totalPriceEl.textContent = `S/ ${totalPrice}`;
-  ctaBtn.disabled = totalStems === 0;
-  ctaBtn.textContent = state.step === 1 ? "Continuar" : "Añadir al carrito";
-
-  const flowerLines = FLOWERS.filter((f) => (state.counts[f.id] || 0) > 0)
+  const lines = FLOWERS.filter((f) => state.counts[f.id] > 0)
     .map((f) => `<div class="summary-row"><span>${state.counts[f.id]} × ${f.name}</span><span>S/ ${state.counts[f.id] * f.price}</span></div>`)
     .join("");
-
-  orderSummary.innerHTML = `
-    <div class="summary-row"><span>Ramo ${curSize.name} (envoltorio y lazo)</span><span>S/ ${curSize.base}</span></div>
-    ${flowerLines}
-    <div class="summary-row total"><span>Total</span><span>S/ ${totalPrice}</span></div>`;
+  $("order-summary").innerHTML = `
+    <div class="summary-row"><span>Ramo ${size.name} (envoltorio y lazo)</span><span>S/ ${size.base}</span></div>
+    ${lines}
+    <div class="summary-row total"><span>Total</span><span>S/ ${price}</span></div>`;
 }
 
-document.querySelectorAll(".step-tab").forEach((tab) => {
-  tab.addEventListener("click", () => setStep(Number(tab.dataset.step)));
+$("size-group").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-size]");
+  if (!btn) return;
+  state.size = btn.dataset.size;
+  while (getTotalStems() > getSize().max) {
+    state.counts[FLOWERS.find((x) => state.counts[x.id] > 0).id]--;
+  }
+  renderUI();
+  rebuildBouquet();
+});
+
+$("flower-list").addEventListener("click", (e) => {
+  const { inc, dec } = e.target.dataset;
+  if (inc && getTotalStems() < getSize().max) {
+    state.counts[inc] = (state.counts[inc] || 0) + 1;
+    ensureFlowerLoaded(inc);
+  } else if (dec && state.counts[dec] > 0) {
+    state.counts[dec]--;
+  } else return;
+  renderUI();
+  rebuildBouquet();
 });
 
 function setStep(n) {
   state.step = n;
-  document.querySelectorAll(".step-tab").forEach((t) =>
-    t.classList.toggle("active", Number(t.dataset.step) === n)
-  );
-  document.getElementById("step-1").style.display = n === 1 ? "block" : "none";
-  document.getElementById("step-2").style.display = n === 2 ? "block" : "none";
+  document.querySelectorAll(".step-tab").forEach((t) => t.classList.toggle("active", Number(t.dataset.step) === n));
+  $("step-1").style.display = n === 1 ? "block" : "none";
+  $("step-2").style.display = n === 2 ? "block" : "none";
   renderUI();
 }
+document.querySelectorAll(".step-tab").forEach((t) => t.addEventListener("click", () => setStep(Number(t.dataset.step))));
 
-document.getElementById("btn-arrange").addEventListener("click", () => {
-  state.seed += 1;
-  stems = [];
-  rebuildBouquet();
+$("btn-arrange").addEventListener("click", () => { state.seed++; stems = []; rebuildBouquet(); });
+$("btn-clear").addEventListener("click", () => { state.counts = {}; stems = []; renderUI(); rebuildBouquet(); });
+$("card-note").addEventListener("input", (e) => (state.note = e.target.value));
+
+$("cta-btn").addEventListener("click", () => {
+  if (state.step === 1) return setStep(2);
+  window.parent?.postMessage({
+    type: "BLOOMEL_ADD_TO_CART",
+    size: state.size, counts: state.counts, note: state.note,
+    stems, totalPrice: getTotalPrice(),
+  }, "*");
+  showToast("Ramo listo para añadir al carrito");
 });
 
-document.getElementById("btn-clear").addEventListener("click", () => {
-  state.counts = {};
-  stems = [];
-  renderUI();
-  rebuildBouquet();
-});
-
-document.getElementById("card-note").addEventListener("input", (e) => {
-  state.note = e.target.value;
-});
-
-ctaBtn.addEventListener("click", () => {
-  if (state.step === 1) {
-    setStep(2);
-  } else {
-    const payload = {
-      type: "BLOOMEL_ADD_TO_CART",
-      size: state.size,
-      counts: state.counts,
-      note: state.note,
-      stems,
-      totalPrice: getTotalPrice(),
-    };
-    window.parent?.postMessage(payload, "*");
-    showToast("Ramo listo para añadir al carrito");
-  }
-});
-
-// Inicio
 renderUI();
 rebuildBouquet();
 </script>
