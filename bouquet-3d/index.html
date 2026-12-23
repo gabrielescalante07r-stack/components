@@ -246,7 +246,12 @@ function ensureFlowerLoaded(id) {
   const done = () => { LOADING.delete(id); if (!LOADING.size) setBadge(); };
 
   loader.load(`${BASE_URL}${id}-v1.glb`,
-    (gltf) => { MODELS[id] = normalizeModel(gltf.scene, 1); done(); rebuildBouquet(); },
+    (gltf) => {
+      MODELS[id] = normalizeModel(gltf.scene, 1);
+      MODELS[id].traverse((o) => { if (o.isMesh) o.material.onBeforeCompile = clipToPaper; });
+      done();
+      rebuildBouquet();
+    },
     undefined,
     () => {
       // Si no carga, no se cobra
@@ -259,6 +264,54 @@ function ensureFlowerLoaded(id) {
   );
 }
 
+// ---------- Recorte de flores contra el papel ----------
+const CLIP_MARGIN = 0.03;  // cuánto antes del papel se corta la flor
+const ANG = 72, ALT = 96, Y_MIN = -1, Y_MAX = 2.6;
+const profile = new Float32Array(ANG * ALT).fill(99); // radio del papel por ángulo y altura
+const profileTex = new THREE.DataTexture(profile, ANG, ALT, THREE.RedFormat, THREE.FloatType);
+profileTex.needsUpdate = true;
+
+function updateProfile() {
+  profile.fill(99);
+  wrapGroup.updateMatrixWorld(true);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), p = new THREE.Vector3();
+  wrapGroup.traverse((o) => {
+    if (!o.isMesh) return;
+    const pos = o.geometry.attributes.position, idx = o.geometry.index;
+    const count = idx ? idx.count : pos.count;
+    for (let i = 0; i < count; i += 3) {
+      [a, b, c].forEach((v, k) =>
+        v.fromBufferAttribute(pos, idx ? idx.getX(i + k) : i + k).applyMatrix4(o.matrixWorld));
+      const edge = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a));
+      const n = Math.min(60, Math.max(1, Math.ceil(edge / 0.02)));
+      for (let u = 0; u <= n; u++) for (let v = 0; u + v <= n; v++) {
+        p.copy(a).multiplyScalar(1 - (u + v) / n).addScaledVector(b, u / n).addScaledVector(c, v / n);
+        const radius = Math.hypot(p.x, p.z);
+        const row = Math.floor(((p.y - Y_MIN) / (Y_MAX - Y_MIN)) * ALT);
+        if (radius < 0.12 || row < 0 || row >= ALT) continue;
+        const col = Math.min(ANG - 1, Math.floor((Math.atan2(p.z, p.x) / (2 * Math.PI) + 0.5) * ANG));
+        const cell = row * ANG + col;
+        profile[cell] = Math.min(profile[cell], radius); // capa más interna
+      }
+    }
+  });
+  profileTex.needsUpdate = true;
+}
+
+function clipToPaper(shader) {
+  shader.uniforms.uProfile = { value: profileTex };
+  shader.vertexShader = "varying vec3 vClipPos;\n" + shader.vertexShader.replace(
+    "#include <project_vertex>",
+    "#include <project_vertex>\n vClipPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+  shader.fragmentShader = "uniform sampler2D uProfile;\nvarying vec3 vClipPos;\n" + shader.fragmentShader.replace(
+    "void main() {",
+    `void main() {
+      float row = (vClipPos.y - (${Y_MIN.toFixed(1)})) / ${(Y_MAX - Y_MIN).toFixed(1)};
+      float col = atan(vClipPos.z, vClipPos.x) / 6.2831853 + 0.5;
+      if (row > 0.0 && row < 1.0 &&
+          length(vClipPos.xz) > texture2D(uProfile, vec2(col, row)).r - ${CLIP_MARGIN.toFixed(3)}) discard;`);
+}
+
 let builtSize = "";
 function buildWrap() {
   if (!wrapModel || builtSize === state.size) return;
@@ -268,6 +321,7 @@ function buildWrap() {
   w.scale.setScalar(SCALE[state.size]);
   w.position.y = -0.88;
   wrapGroup.add(w);
+  updateProfile();
 }
 
 // ---------- Tallos ----------
@@ -343,6 +397,7 @@ function createFlower(type, len, isSelected) {
     model.traverse((o) => {
       if (!o.isMesh || !o.material) return;
       o.material = o.material.clone();
+      o.material.onBeforeCompile = clipToPaper; // clone() no lo copia
       o.userData.cloned = true;
       if (o.material.emissive) {
         o.material.emissive.setHex(0x3a2a10);
