@@ -46,6 +46,7 @@
     position: absolute;
     inset: 0;
     cursor: grab;
+    touch-action: none;
   }
   #canvas-wrap:active { cursor: grabbing; }
   .stage-brand {
@@ -55,38 +56,7 @@
     pointer-events: none;
     z-index: 2;
   }
-  .stage-brand h1 {
-    font-family: 'Bricolage Grotesque', sans-serif;
-    font-weight: 400;
-    font-size: 22px;
-    letter-spacing: 0.14em;
-    color: var(--ink);
-  }
-  .stage-brand span {
-    display: block;
-    font-size: 10px;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-top: 2px;
-  }
-  .hint {
-    position: absolute;
-    bottom: 22px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: rgba(250, 248, 243, 0.88);
-    backdrop-filter: blur(8px);
-    border: 1px solid var(--border);
-    padding: 8px 16px;
-    border-radius: 999px;
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--muted);
-    pointer-events: none;
-    white-space: nowrap;
-  }
+  #logo { height: 40px; max-width: 180px; display: block; }
   .stage-actions {
     position: absolute;
     bottom: 22px;
@@ -108,6 +78,41 @@
     transition: all 0.18s ease;
   }
   .pill-btn:hover { background: #fff; border-color: var(--olive); }
+
+  .tools {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    width: 210px;
+    background: rgba(250, 248, 243, 0.93);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    font-size: 12px;
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .row input { width: 120px; accent-color: var(--olive); }
+  .editor { top: auto; bottom: 70px; }
+  .editor[hidden] { display: none; }
+
+  .loading-badge {
+    position: absolute;
+    bottom: 24px;
+    right: 20px;
+    background: rgba(250, 248, 243, 0.92);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    color: var(--muted);
+    z-index: 3;
+    pointer-events: none;
+  }
+  .loading-badge[hidden] { display: none; }
 
   /* Panel lateral */
   .panel {
@@ -195,10 +200,7 @@
   }
   .size-btn.active span { color: rgba(250, 248, 243, 0.8); }
 
-  /* Barra de progreso de tallos */
-  .progress-wrap {
-    margin-bottom: 18px;
-  }
+  .progress-wrap { margin-bottom: 18px; }
   .progress-bar {
     width: 100%;
     height: 4px;
@@ -213,7 +215,6 @@
     transition: width 0.25s ease;
   }
 
-  /* Tarjetas de flores */
   .flower-list {
     display: flex;
     flex-direction: column;
@@ -229,10 +230,7 @@
     justify-content: space-between;
     gap: 10px;
   }
-  .flower-info {
-    flex: 1;
-    min-width: 0;
-  }
+  .flower-info { flex: 1; min-width: 0; }
   .flower-name {
     font-size: 14px;
     font-weight: 500;
@@ -241,33 +239,8 @@
     align-items: baseline;
     gap: 6px;
   }
-  .flower-price {
-    font-size: 11px;
-    color: var(--muted);
-  }
-  .swatches {
-    display: flex;
-    gap: 6px;
-    margin-top: 8px;
-  }
-  .swatch {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    border: 1.5px solid rgba(0, 0, 0, 0.12);
-    cursor: pointer;
-    padding: 0;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-  }
-  .swatch.active {
-    transform: scale(1.15);
-    box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--olive);
-  }
-  .qty {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
+  .flower-price { font-size: 11px; color: var(--muted); }
+  .qty { display: flex; align-items: center; gap: 8px; }
   .qty button {
     width: 28px;
     height: 28px;
@@ -287,24 +260,8 @@
     color: #fff;
   }
   .qty button:disabled { opacity: 0.35; cursor: not-allowed; }
-  .qty span {
-    width: 18px;
-    text-align: center;
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .curated-note {
-    margin-top: 16px;
-    font-size: 11.5px;
-    color: var(--muted);
-    background: rgba(212, 217, 148, 0.25);
-    border: 1px solid rgba(94, 102, 35, 0.18);
-    border-radius: 10px;
-    padding: 10px 12px;
-    line-height: 1.45;
-  }
+  .qty span { width: 18px; text-align: center; font-size: 13px; font-weight: 600; }
 
-  /* Paso 2: Dedicatoria */
   textarea {
     width: 100%;
     min-height: 130px;
@@ -320,6 +277,15 @@
     transition: border-color 0.2s;
   }
   textarea:focus { border-color: var(--olive); }
+  select {
+    width: 100%;
+    padding: 11px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    font: inherit;
+    background: #fff;
+    margin-bottom: 18px;
+  }
   .summary-box {
     margin-top: 18px;
     border-top: 1px solid var(--border);
@@ -329,19 +295,9 @@
     gap: 6px;
     font-size: 13px;
   }
-  .summary-row {
-    display: flex;
-    justify-content: space-between;
-    color: var(--muted);
-  }
-  .summary-row.total {
-    color: var(--ink);
-    font-weight: 600;
-    font-size: 15px;
-    margin-top: 6px;
-  }
+  .summary-row { display: flex; justify-content: space-between; color: var(--muted); }
+  .summary-row.total { color: var(--ink); font-weight: 600; font-size: 15px; margin-top: 6px; }
 
-  /* Footer del panel */
   .panel-footer {
     border-top: 1px solid var(--border);
     padding: 16px 20px;
@@ -358,10 +314,7 @@
     letter-spacing: 0.1em;
     color: var(--muted);
   }
-  .price-total strong {
-    font-size: 20px;
-    font-weight: 600;
-  }
+  .price-total strong { font-size: 20px; font-weight: 600; }
   .cta {
     flex: 1;
     background: var(--olive);
@@ -394,38 +347,16 @@
     transition: all 0.25s ease;
     z-index: 20;
   }
-  .toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* Responsive móvil */
   @media (max-width: 820px) {
-    .app {
-      grid-template-columns: 1fr;
-      grid-template-rows: 52vh 48vh;
-    }
-    .panel {
-      border-left: none;
-      border-top: 1px solid var(--border);
-    }
-    .hint { display: none; }
-  }
-  .tools { position:absolute; top:16px; right:16px; z-index:3; display:flex; flex-direction:column; gap:8px; padding:12px; width:210px; background:rgba(250,248,243,.93); border:1px solid var(--border); border-radius:14px; font-size:12px; }
-  .row { display:flex; align-items:center; justify-content:space-between; gap:6px; }
-  .row input { width:120px; accent-color:var(--olive); }
-  .editor { top:auto; bottom:70px; }
-  .editor[hidden] { display:none; }
-  .hint { display:none; }
-  #logo { height:40px; max-width:180px; display:block; }
-  select { width:100%; padding:11px; border-radius:10px; border:1px solid var(--border); font:inherit; background:#fff; margin-bottom:18px; }
-  @media (max-width:800px) {
-    html, body { overflow:auto; }
-    .app { grid-template-columns:1fr; height:auto; }
-    .stage { height:70vh; }
-    .tools { width:170px; top:70px; right:8px; padding:8px; }
-    .editor { top:auto; left:8px; right:auto; bottom:64px; }
-    .row input { width:80px; }
+    html, body { overflow: auto; }
+    .app { grid-template-columns: 1fr; height: auto; }
+    .stage { height: 70vh; }
+    .panel { border-left: none; border-top: 1px solid var(--border); }
+    .tools { width: 170px; top: 70px; right: 8px; padding: 8px; }
+    .editor { top: auto; left: 8px; right: auto; bottom: 64px; }
+    .row input { width: 80px; }
   }
 </style>
 </head>
@@ -433,35 +364,41 @@
 <div class="app">
   <!-- Visor 3D -->
   <div class="stage">
-    <div class="stage-brand"><img id="logo" src="logo.svg" alt="Bloomel" onerror="this.style.visibility='hidden'"></div>
+    <div class="stage-brand">
+      <img id="logo" src="logo.svg" alt="Bloomel" onerror="this.style.visibility='hidden'">
+    </div>
+
     <div class="tools">
-  <label class="row">Apertura <input type="range" id="spread" min="0.6" max="1.3" step="0.05" value="1"></label>
-  <button type="button" class="pill-btn" id="top-view">Vista superior</button>
-</div>
-<div class="tools editor" id="editor" hidden>
-  <label class="row">Altura <input type="range" id="ed-h" min="0.8" max="1.3" step="0.02"></label>
-  <label class="row">Rotación <input type="range" id="ed-rot" min="0" max="360"></label>
-  <button type="button" class="pill-btn" id="ed-del">Quitar esta flor</button>
-</div>
-<div id="canvas-wrap"></div>
+      <label class="row">Apertura <input type="range" id="spread" min="0.6" max="1.3" step="0.05" value="1"></label>
+      <button type="button" class="pill-btn" id="top-view">Vista superior</button>
+    </div>
+
+    <div class="tools editor" id="editor" hidden>
+      <label class="row">Altura <input type="range" id="ed-h" min="0.8" max="1.3" step="0.02"></label>
+      <label class="row">Rotación <input type="range" id="ed-rot" min="0" max="360"></label>
+      <button type="button" class="pill-btn" id="ed-del">Quitar esta flor</button>
+    </div>
+
+    <div id="canvas-wrap"></div>
+
     <div class="stage-actions">
       <button class="pill-btn" id="btn-arrange" type="button">Auto-acomodar</button>
       <button class="pill-btn" id="btn-clear" type="button">Limpiar</button>
     </div>
-    <div class="hint">Arrastra para rotar el ramo</div>
+    <div class="loading-badge" id="loading-badge">Cargando modelos 3D…</div>
   </div>
 
-  <!-- Panel lateral minimalista -->
+  <!-- Panel lateral -->
   <aside class="panel">
     <div class="steps">
       <button class="step-tab active" data-step="1" type="button">1. Flores</button>
-      <button class="step-tab" data-step="2" type="button">2. Paleta y dedicatoria</button>
+      <button class="step-tab" data-step="2" type="button">2. Dedicatoria</button>
     </div>
 
     <!-- Paso 1 -->
     <div class="panel-body" id="step-1">
       <h2 class="section-title">Arma tu ramo</h2>
-      <p class="section-sub">Elige el tamaño y combina tus flores favoritas. La vista muestra la forma en blanco hueso.</p>
+      <p class="section-sub">Elige el tamaño y combina tus flores favoritas en vista 3D real.</p>
 
       <div class="label">Tamaño del ramo</div>
       <div class="sizes" id="size-group"></div>
@@ -478,16 +415,10 @@
 
       <div class="label">Flores</div>
       <div class="flower-list" id="flower-list"></div>
-      <div class="label" style="margin-top:18px">Follaje</div>
-      <div class="flower-card" id="foliage-box"></div>
-
-      </div>
+    </div>
 
     <!-- Paso 2 -->
     <div class="panel-body" id="step-2" style="display:none;">
-      <h2 class="section-title">Paleta sugerida</h2>
-      <p class="section-sub">Los colores se aplican al armar tu ramo real; la vista 3D se mantiene en blanco hueso.</p>
-      <select id="palette" aria-label="Paleta sugerida"><option>Blanco y verde</option><option>Tonos empolvados</option><option>Borgoña y crema</option><option>Cálidos / terracota</option></select>
       <h2 class="section-title">Dedicatoria</h2>
       <p class="section-sub">Opcional. Escribe el mensaje que irá impreso en nuestra tarjeta minimalista.</p>
 
@@ -511,6 +442,11 @@
 
 <script type="module">
 import * as THREE from "https://esm.sh/three@0.160.0";
+import { GLTFLoader } from "https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
+import { DRACOLoader } from "https://esm.sh/three@0.160.0/examples/jsm/loaders/DRACOLoader.js";
+
+// ---------------- Configuración de GitHub ----------------
+const BASE_URL = "https://cdn.jsdelivr.net/gh/gabrielescalante07r-stack/components@main/models/";
 
 // ---------------- Catálogo y Estado ----------------
 const SIZES = [
@@ -519,33 +455,35 @@ const SIZES = [
   { id: "large", name: "Grande", max: 20, base: 105 },
 ];
 
-const BONE = "#eee8dc";
-const FOLIAGE_PRICE = 8;
-const FLOWERS = [["rose","Rosa de jardín",12],["tulip","Tulipán",14],["peony","Peonía",18],["ranunculus","Ranúnculo",13],
-  ["hydrangea","Hortensia",20],["daisy","Gerbera",10],["lisianthus","Lisianthus",12],["carnation","Clavel",8]]
-  .map(([id, name, price]) => ({ id, name, price }));
+const SCALE = { small: 0.84, medium: 1, large: 1.22 };
+
+// Ajusta el precio de cada flor si lo necesitas
+const FLOWERS = [
+  ["rose", "Rosa", 12],
+  ["tulip", "Tulipán", 14],
+  ["dahlia", "Dalia", 16],
+  ["gerbera", "Gerbera", 11],
+  ["daisy", "Margarita", 10],
+  ["orchid", "Orquídea", 22],
+  ["carnation", "Clavel", 8],
+  ["sunflower", "Girasol", 15],
+  ["lily", "Lirio", 16],
+].map(([id, name, price]) => ({ id, name, price }));
 
 const state = {
   step: 1,
   size: "medium",
-  counts: { rose: 3, tulip: 2, peony: 2 },
-  foliage: 0,
-  foliageType: "baby",
-  palette: "Blanco y verde",
+  counts: { rose: 3, tulip: 2, dahlia: 2 },
   note: "",
   seed: 1,
 };
 
 const getSize = () => SIZES.find((s) => s.id === state.size);
-const getTotalStems = () =>
-  Object.values(state.counts).reduce((a, b) => a + b, 0);
+const getTotalStems = () => Object.values(state.counts).reduce((a, b) => a + b, 0);
 const getTotalPrice = () => {
   const s = getSize();
-  const flowersCost = FLOWERS.reduce(
-    (sum, f) => sum + (state.counts[f.id] || 0) * f.price,
-    0
-  );
-  return s.base + flowersCost + state.foliage * FOLIAGE_PRICE;
+  const flowersCost = FLOWERS.reduce((sum, f) => sum + (state.counts[f.id] || 0) * f.price, 0);
+  return s.base + flowersCost;
 };
 
 // ---------------- Escena Three.js ----------------
@@ -554,21 +492,19 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserv
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.04;
+renderer.toneMappingExposure = 1.1;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 wrap.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
-camera.position.set(0, 1.55, 6.2);
-camera.lookAt(0, 0.85, 0);
 
-// Iluminación editorial suave
-const hemi = new THREE.HemisphereLight(0xfffaf2, 0xbdb29b, 0.95);
+// Iluminación editorial neutra para respetar los colores originales de tus GLB
+const hemi = new THREE.HemisphereLight(0xffffff, 0xcac2b4, 1.25);
 scene.add(hemi);
 
-const keyLight = new THREE.DirectionalLight(0xfff2e0, 1.8);
+const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.8);
 keyLight.position.set(-3, 5, 4);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(2048, 2048);
@@ -577,9 +513,13 @@ keyLight.shadow.bias = -0.0004;
 keyLight.shadow.normalBias = 0.015;
 scene.add(keyLight);
 
-const fillLight = new THREE.DirectionalLight(0xe4ece8, 0.7);
+const fillLight = new THREE.DirectionalLight(0xf2f4f7, 0.9);
 fillLight.position.set(3.5, 2.5, 3);
 scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(0xffffff, 0.5);
+rimLight.position.set(0, 3, -4);
+scene.add(rimLight);
 
 const bouquetRoot = new THREE.Group();
 scene.add(bouquetRoot);
@@ -589,324 +529,147 @@ const shadowPlane = new THREE.Mesh(
   new THREE.CircleGeometry(1.1, 48).rotateX(-Math.PI / 2),
   new THREE.MeshBasicMaterial({ color: 0x2b2623, transparent: true, opacity: 0.06 })
 );
-shadowPlane.position.y = -0.82;
+shadowPlane.position.y = -0.88;
 bouquetRoot.add(shadowPlane);
 
-// Papel mate con grano
-const grain = document.createElement("canvas");
-grain.width = grain.height = 256;
-const gx = grain.getContext("2d");
-for (let i = 0; i < 65536; i++) {
-  const v = 100 + Math.random() * 60;
-  gx.fillStyle = `rgb(${v},${v},${v})`;
-  gx.fillRect(i % 256, i >> 8, 1, 1);
-}
-for (let i = 0; i < 70; i++) {
-  let x = Math.random() * 256, y = Math.random() * 256;
-  gx.strokeStyle = i % 2 ? "rgba(255,255,255,.35)" : "rgba(40,40,40,.25)";
-  gx.lineWidth = 0.4 + Math.random() * 1.4;
-  gx.beginPath(); gx.moveTo(x, y);
-  for (let j = 0; j < 4; j++) gx.lineTo((x += Math.random() * 30 - 15), (y += Math.random() * 40 - 10));
-  gx.stroke();
-}
-const bump = new THREE.CanvasTexture(grain);
-bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
-bump.repeat.set(4, 3);
-const paper = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.96, bumpMap: bump, bumpScale: 1.4, side: THREE.DoubleSide });
-const paperMat = paper(0xf4efe5), innerMat = paper(0xe8e1d2);
-const ribbonMat = new THREE.MeshPhysicalMaterial({ color: 0xcdbda3, roughness: 0.42, sheen: 1, sheenColor: 0xfff4e4, sheenRoughness: 0.35, side: THREE.DoubleSide });
-
-function surface(nu, nv, fn) {
-  const geo = new THREE.PlaneGeometry(1, 1, nu, nv);
-  const p = geo.attributes.position, uv = geo.attributes.uv;
-  for (let i = 0; i < p.count; i++) p.setXYZ(i, ...fn(uv.getX(i), uv.getY(i)));
-  geo.computeVertexNormals();
-  return geo;
-}
-const rimMat = new THREE.MeshStandardMaterial({ color: 0xfffdf8, roughness: 0.8 });
-function tube(points, r, mat, seg = 60) {
-  const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), seg, r, 5), mat);
-  m.userData.own = true;
-  return m;
-}
-function sheet(from, to, R, top, drop, mat, phase) {
-  const m = new THREE.Mesh(surface(120, 32, (u, t) => {
-    const a = from + (to - from) * u;
-    const edge = top - drop * Math.pow(Math.max(0, Math.cos(a)), 6) + 0.07 * Math.sin(a * 4 + phase) + 0.12 * Math.pow(Math.abs(2 * u - 1), 8);
-    const fold = 0.07 * t * Math.sin(a * 7 + phase) + 0.05 * (1 - t) * t * Math.sin(a * 19);
-    const r = (0.19 + (R - 0.19) * Math.pow(t, 0.85)) * (1 + fold);
-    return [Math.sin(a) * r, -0.14 + (edge + 0.14) * t, Math.cos(a) * r];
-  }), mat);
-  m.castShadow = m.receiveShadow = true;
-  const pos = m.geometry.attributes.position;
-  m.add(tube(Array.from({ length: 121 }, (_, i) => new THREE.Vector3().fromBufferAttribute(pos, i)), 0.0045, rimMat, 240));
-  return m;
-}
-// Cinta con ancho variable, pliegues y puntas en V
-function ribbon(points, width, pinch = 0, notch = 0) {
-  const c = new THREE.CatmullRomCurve3(points.map((q) => new THREE.Vector3(...q)));
-  const m = new THREE.Mesh(surface(60, 8, (u, v) => {
-    const q = c.getPoint(u - notch * Math.pow(u, 12) * (1 - Math.abs(2 * v - 1)));
-    const t = c.getTangent(u);
-    const side = new THREE.Vector3(-t.y, t.x, 0).normalize();
-    const w = width * (1 - pinch * Math.pow(Math.abs(2 * u - 1), 4));
-    q.addScaledVector(side, (v - 0.5) * w);
-    q.z += 0.012 * Math.sin(v * Math.PI * 3) * Math.abs(2 * u - 1) + 0.01 * Math.sin(u * 9) * (v - 0.5);
-    return q.toArray();
-  }), ribbonMat);
-  m.castShadow = true;
-  const pos = m.geometry.attributes.position;
-  [0, 8].forEach((row) => m.add(tube(Array.from({ length: 61 }, (_, i) => new THREE.Vector3().fromBufferAttribute(pos, row * 61 + i)), 0.004, ribbonMat)));
-  return m;
-}
-ribbonMat.bumpMap = bump;
-ribbonMat.bumpScale = 0.25;
 const wrapGroup = new THREE.Group();
-bouquetRoot.add(wrapGroup);
-const SCALE = { small: 0.84, medium: 1, large: 1.22 };
-let builtSize = "";
-function buildWrap() {
-  if (builtSize === state.size) return;
-  builtSize = state.size;
-  wrapGroup.traverse((m) => m.geometry?.dispose());
-  wrapGroup.clear();
-  const k = SCALE[state.size], h = 0.9 + 0.1 * k, P = Math.PI;
-  wrapGroup.add(
-    sheet(0, P * 2, 0.88 * k, 1.2 * h, 0.6, paperMat, 0),
-    sheet(P * 0.42, P * 1.58, 1.02 * k, 1.5 * h, 0, innerMat, 2),
-    sheet(-1.5, 0.1, 0.94 * k, 1.0 * h, 0.15, innerMat, 4),
-    sheet(-0.1, 1.5, 0.97 * k, 0.92 * h, 0.15, paperMat, 1)
-  );
-  wrapGroup.add(new THREE.Mesh(surface(96, 10, (u, t) => {
-    const a = u * P * 2;
-    const r = (0.19 + 0.29 * k * (1 - t)) * (1 + 0.07 * Math.sin(a * 9) * (1 - t));
-    return [Math.sin(a) * r, -0.9 + 0.76 * t, Math.cos(a) * r];
-  }), paperMat));
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.212, 0.212, 0.11, 64, 1, true), ribbonMat);
-  band.position.y = -0.14;
-  wrapGroup.add(band);
-  [-1, 1].forEach((d) => {
-    wrapGroup.add(
-      ribbon([[d*0.03,-0.12,0.27],[d*0.2,0.01,0.34],[d*0.41,0.02,0.32],[d*0.45,-0.12,0.31],[d*0.36,-0.22,0.33],[d*0.18,-0.2,0.31],[d*0.03,-0.16,0.27]], 0.15, 0.6),
-      ribbon([[d*0.03,-0.17,0.28],[d*0.12,-0.32,0.42],[d*(d < 0 ? 0.15 : 0.19),-0.6,0.5],[d*0.26,d < 0 ? -0.9 : -0.82,0.53]], 0.12, 0, 0.12)
-    );
-  });
-  wrapGroup.add(ribbon([[-0.065,-0.165,0.29],[-0.02,-0.135,0.34],[0.03,-0.14,0.34],[0.065,-0.16,0.29]], 0.11, 0.3));
-}
-
-// Grupo para follaje fijo de muestra (eucalipto) y flores dinámicas
-const foliageGroup = new THREE.Group();
 const flowersGroup = new THREE.Group();
-bouquetRoot.add(foliageGroup);
+bouquetRoot.add(wrapGroup);
 bouquetRoot.add(flowersGroup);
 
-const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.72, side: THREE.DoubleSide, ...o });
-const stemMat = std(0x66744a), woodMat = std(0x756b4c);
-const leafMat = std(0x5f7445, { vertexColors: true }), silverMat = std(0x8a9c8d, { vertexColors: true });
-const petalMat = std(BONE, { vertexColors: true }), pickMat = std(BONE, { vertexColors: true, emissive: 0x3a2a10 });
-const coreMat = std(0xd8cfb8);
-
-// Superficie orgánica: nervio central, venas, borde dentado y ondas
-function blade(len, wid, { cup = 0, curl = 0, ruffle = 0, teeth = 0, tip = 0.06, fold = 0.008 } = {}) {
-  const geo = surface(16, 22, (u, v) => {
-    const x = u - 0.5;
-    const w = wid * Math.sqrt(Math.sin(Math.PI * Math.min(v * (1 - tip) + 0.04, 1)));
-    const jag = teeth * Math.abs(((u * 5) % 1) - 0.5) * Math.pow(v, 8) + teeth * 0.3 * Math.abs(((v * 11) % 1) - 0.5) * Math.abs(x);
-    const wave = ruffle * Math.sin(u * 24 + v * 5) * v * v;
-    return [x * w * (1 + jag * 2), v * len - jag * len + wave * 0.6,
-      -cup * 4 * x * x * w + curl * v * v * v * len + wave + fold * Math.exp(-x * x * 300) - 0.002 * Math.cos(x * 70) * v];
-  });
-  const uv = geo.attributes.uv, col = [];
-  for (let i = 0; i < uv.count; i++) {
-    const x = Math.abs(uv.getX(i) - 0.5), y = uv.getY(i);
-    const k = 0.66 + 0.38 * y + (x < 0.02 ? 0.1 : 0.06 * Math.pow(Math.abs(Math.sin((y - x * 0.8) * 30)), 8));
-    col.push(k, k, k);
-  }
-  geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  return geo;
-}
-function mesh(geo, mat, parent) {
-  const m = new THREE.Mesh(geo, mat);
-  m.castShadow = m.receiveShadow = true;
-  parent.add(m);
-  return m;
-}
-
-// [cantidad, apertura, largo, ancho, radio, concavidad, rizo, ondas, dientes]
-const SHAPES = {
-  rose: [[3,0.02,0.15,0.12,0.008,0.5,-0.05,0,0],[4,0.18,0.17,0.14,0.018,0.5,0.05,0,0],[5,0.4,0.18,0.16,0.03,0.42,0.12,0,0],[6,0.7,0.19,0.17,0.038,0.35,0.22,0,0],[7,1.05,0.2,0.19,0.042,0.25,0.3,0.005,0]],
-  tulip: [[3,0.18,0.3,0.2,0.03,0.45,-0.14,0,0],[3,0.32,0.29,0.19,0.042,0.4,-0.09,0,0]],
-  peony: [[6,0.1,0.16,0.11,0.008,0.4,-0.03,0.018,0.1],[9,0.35,0.19,0.14,0.022,0.38,0.02,0.018,0.1],[10,0.65,0.22,0.16,0.032,0.34,0.08,0.014,0.08],[10,1,0.24,0.19,0.04,0.3,0.1,0.012,0.05],[8,1.35,0.25,0.21,0.04,0.25,0.12,0.008,0]],
-  ranunculus: [[5,0.05,0.1,0.09,0.006,0.5,-0.03,0,0],[7,0.2,0.12,0.1,0.016,0.5,-0.02,0,0],[9,0.4,0.14,0.11,0.028,0.45,0,0,0],[11,0.65,0.16,0.12,0.04,0.4,0.02,0,0],[11,0.95,0.17,0.13,0.05,0.35,0.05,0,0]],
-  hydrangea: [[4,1.3,0.078,0.08,0.004,0.2,0.1,0.003,0.04]],
-  daisy: [[26,1.45,0.27,0.05,0.075,0.3,0.07,0,0.12],[22,1.18,0.22,0.044,0.07,0.3,0.05,0,0.12]],
-  lisianthus: [[3,0.15,0.22,0.15,0.012,0.4,0.02,0.006,0],[5,0.55,0.25,0.21,0.028,0.4,0.25,0.01,0]],
-  carnation: [[7,0.15,0.15,0.11,0.008,0.25,0,0.02,0.22],[10,0.45,0.17,0.12,0.02,0.2,0.04,0.025,0.22],[12,0.85,0.18,0.13,0.03,0.2,0.08,0.025,0.2],[12,1.3,0.18,0.13,0.035,0.15,0.1,0.02,0.18]],
-};
-const PETALS = Object.fromEntries(Object.entries(SHAPES).map(([k, rings]) =>
-  [k, rings.map(([, , l, w, , cup, curl, ruffle, teeth]) => blade(l, w, { cup, curl, ruffle, teeth }))]));
-
-// Tallo y hojas propios de cada especie
-const STEMS = {
-  rose: { r: 0.017, bend: 0.03, mat: stemMat, thorns: 9, leaves: [0.45, 0.55, 0.68], leaf: [0.17, 0.11, { teeth: 0.12, cup: 0.2 }], trio: true },
-  tulip: { r: 0.022, bend: 0.07, mat: stemMat, leaves: [0.12, 0.3], leaf: [0.85, 0.17, { cup: 0.55, curl: 0.12, tip: 0.02 }], up: 0.18 },
-  peony: { r: 0.019, bend: 0.04, mat: woodMat, leaves: [0.5, 0.66], leaf: [0.3, 0.08, { curl: 0.1 }], trio: true },
-  ranunculus: { r: 0.01, bend: 0.11, mat: stemMat, leaves: [0.42, 0.6], leaf: [0.16, 0.1, { teeth: 0.4 }] },
-  hydrangea: { r: 0.026, bend: 0.02, mat: woodMat, leaves: [0.62, 0.72], leaf: [0.36, 0.26, { teeth: 0.1, cup: 0.25 }] },
-  daisy: { r: 0.015, bend: 0.12, mat: stemMat, leaves: [], leaf: [0.1, 0.05] },
-  lisianthus: { r: 0.011, bend: 0.06, mat: stemMat, leaves: [0.5, 0.5, 0.7, 0.7], leaf: [0.18, 0.09, { cup: 0.3 }], node: true, bud: true },
-  carnation: { r: 0.012, bend: 0.05, mat: stemMat, leaves: [0.35, 0.35, 0.55, 0.55, 0.75, 0.75], leaf: [0.22, 0.025, { curl: 0.3 }], node: true },
-};
-Object.values(STEMS).forEach((c) => (c.geo = blade(...c.leaf)));
-const thornGeo = new THREE.ConeGeometry(0.008, 0.035, 6).translate(0, 0.028, 0);
-const nodeGeo = new THREE.SphereGeometry(0.018, 10, 8);
-const sepalGeo = blade(0.11, 0.035, { curl: 0.35 });
-const dotGeo = new THREE.ConeGeometry(0.008, 0.035, 5);
-
-function addStem(g, type, len) {
-  const c = STEMS[type];
-  const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(), new THREE.Vector3(c.bend, len / 2, c.bend / 2), new THREE.Vector3(0, len, 0));
-  mesh(new THREE.TubeGeometry(curve, 24, c.r, 8), c.mat, g).userData.own = true;
-  c.leaves.forEach((t, i) => {
-    const node = new THREE.Group();
-    node.position.copy(curve.getPoint(t));
-    node.rotation.y = i * (c.node ? Math.PI : 2.4);
-    (c.trio ? [-0.55, 0, 0.55] : [0]).forEach((d) => {
-      const l = mesh(c.geo, leafMat, node);
-      l.rotation.set(c.up ?? 0.75, 0, d);
-    });
-    if (c.node) mesh(nodeGeo, c.mat, node).scale.set(1, 0.6, 1);
-    g.add(node);
-  });
-  for (let i = 0; i < (c.thorns || 0); i++) {
-    const t = mesh(thornGeo, woodMat, g);
-    t.position.copy(curve.getPoint(0.2 + i * 0.07));
-    t.rotation.set(0, i * 2.4, -1.4);
-  }
-  if (c.bud) {
-    const bud = new THREE.Group();
-    bud.position.copy(curve.getPoint(0.82));
-    bud.rotation.z = -0.6;
-    mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.2, 6), stemMat, bud).position.y = 0.1;
-    const tip = new THREE.Group();
-    tip.position.y = 0.2;
-    tip.scale.setScalar(0.5);
-    addCorolla(tip, "tulip", petalMat);
-    bud.add(tip);
-    g.add(bud);
-  }
-}
-function addCorolla(head, type, mat) {
-  SHAPES[type].forEach(([n, tilt, , , r], ring) => {
-    for (let i = 0; i < n; i++) {
-      const pivot = new THREE.Group();
-      pivot.rotation.y = (i / n) * Math.PI * 2 + ring * 0.8;
-      const p = mesh(PETALS[type][ring], mat, pivot);
-      p.position.z = r;
-      p.rotation.set(tilt + Math.sin(i * 7 + ring) * 0.08, Math.sin(i * 5) * 0.06, Math.sin(i * 3) * 0.07);
-      head.add(pivot);
-    }
-  });
-}
-// Floretes o estambres en espiral
-function cluster(head, n, radius, height, tilt, scale) {
-  const inst = new THREE.InstancedMesh(dotGeo, coreMat, n), o = new THREE.Object3D();
-  for (let i = 0; i < n; i++) {
-    const a = i * 2.39996, r = radius * Math.sqrt((i + 0.5) / n);
-    o.position.set(Math.cos(a) * r, height, Math.sin(a) * r);
-    o.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt);
-    o.scale.setScalar(scale);
-    o.updateMatrix();
-    inst.setMatrixAt(i, o.matrix);
-  }
-  head.add(inst);
-}
-
-// Modelos profesionales opcionales: models/<id>.glb reemplaza la flor dibujada
+// ---------------- Carga de Modelos GLB (Colores Originales) ----------------
 const MODELS = {};
-import("https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js").then(({ GLTFLoader }) => {
-  const loader = new GLTFLoader();
-  FLOWERS.forEach((f) => loader.load(`models/${f.id}.glb`, (file) => {
-    MODELS[f.id] = file.scene;
-    rebuildBouquet();
-  }, undefined, () => {}));
-}).catch(() => {});
+let wrapModel = null;
 
-function createFlower(type, len, mat) {
-  const g = new THREE.Group();
-  addStem(g, type, len);
-  const head = new THREE.Group();
-  head.position.y = len;
-  g.add(head);
-  if (MODELS[type]) {
-    // exportar con la base de la flor en el origen y ~0.5 de ancho
-    const model = MODELS[type].clone(true);
-    model.traverse((o) => o.isMesh && ((o.material = mat === pickMat ? coreMat : std(BONE)), (o.castShadow = o.receiveShadow = true)));
-    head.add(model);
-    return g;
+const loadingBadge = document.getElementById("loading-badge");
+let loadedCount = 0;
+const totalToLoad = FLOWERS.length + 1;
+
+function markLoaded() {
+  loadedCount++;
+  if (loadedCount >= totalToLoad) {
+    loadingBadge.hidden = true;
+  } else {
+    loadingBadge.textContent = `Cargando modelos (${loadedCount}/${totalToLoad})…`;
   }
-  for (let i = 0; i < 6; i++) {
-    const p = new THREE.Group();
-    p.rotation.y = i * 1.047;
-    mesh(sepalGeo, leafMat, p).rotation.x = type === "tulip" ? 0.3 : 1.9;
-    head.add(p);
+}
+
+// Normaliza cualquier GLB para que su base quede en y=0, centrado en X/Z y con la altura deseada
+function normalizeModel(sceneObj, targetHeight) {
+  const box = new THREE.Box3().setFromObject(sceneObj);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  const s = targetHeight / (size.y || maxDim);
+  sceneObj.scale.setScalar(s);
+
+  sceneObj.position.set(
+    -center.x * s,
+    -box.min.y * s,
+    -center.z * s
+  );
+
+  const container = new THREE.Group();
+  container.add(sceneObj);
+  return container;
+}
+
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
+
+const loader = new GLTFLoader();
+loader.setDRACOLoader(dracoLoader);
+
+// Cargar envoltorio paperwrapped-v1.glb
+loader.load(
+  `${BASE_URL}paperwrapped-v1.glb`,
+  (gltf) => {
+    const raw = gltf.scene;
+    raw.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    wrapModel = normalizeModel(raw, 2.25);
+    buildWrap();
+    markLoaded();
+  },
+  undefined,
+  () => {
+    console.warn("No se pudo cargar paperwrapped-v1.glb");
+    markLoaded();
   }
-  if (type === "hydrangea") {
-    for (let i = 0; i < 46; i++) {
-      const f = new THREE.Group(), a = i * 2.39996, y = 1 - (i / 46) * 0.95;
-      const dir = new THREE.Vector3(Math.cos(a) * Math.sqrt(1 - y * y), y, Math.sin(a) * Math.sqrt(1 - y * y));
-      f.position.copy(dir).multiplyScalar(0.23);
-      f.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-      f.rotateY(i);
-      addCorolla(f, type, mat);
-      head.add(f);
+);
+
+// Cargar las 9 flores
+FLOWERS.forEach((f) => {
+  loader.load(
+    `${BASE_URL}${f.id}-v1.glb`,
+    (gltf) => {
+      const raw = gltf.scene;
+      raw.traverse((o) => {
+        if (o.isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+      MODELS[f.id] = normalizeModel(raw, 1.0);
+      rebuildBouquet();
+      markLoaded();
+    },
+    undefined,
+    () => {
+      console.warn(`No se pudo cargar ${f.id}-v1.glb`);
+      markLoaded();
     }
-  } else addCorolla(head, type, mat);
-  if (type === "daisy") { cluster(head, 90, 0.05, 0.025, 0.3, 0.8); cluster(head, 150, 0.085, 0.015, 0.9, 1.1); }
-  if (type === "peony" || type === "lisianthus") cluster(head, 40, 0.035, 0.07, 0.5, 1.8);
+  );
+});
+
+// ---------------- Envoltorio ----------------
+let builtSize = "";
+function buildWrap() {
+  if (!wrapModel) return;
+  if (builtSize === state.size && wrapGroup.children.length > 0) return;
+  builtSize = state.size;
+  wrapGroup.clear();
+  const k = SCALE[state.size];
+  const w = wrapModel.clone(true);
+  w.scale.setScalar(k);
+  w.position.y = -0.88; // Apoya la base sobre la sombra
+  wrapGroup.add(w);
+}
+
+// ---------------- Flores ----------------
+function createFlower(type, len, isSelected) {
+  const g = new THREE.Group();
+  if (!MODELS[type]) return g;
+
+  const model = MODELS[type].clone(true);
+  // Escalamos el modelo (normalizado a altura 1.0) al largo exacto del tallo
+  model.scale.setScalar(len);
+
+  // Conservamos el color y textura ORIGINAL del GLB; solo añadimos un brillo sutil si está seleccionada
+  model.traverse((o) => {
+    if (o.isMesh && o.material) {
+      if (isSelected) {
+        o.material = o.material.clone();
+        if (o.material.emissive) {
+          o.material.emissive.setHex(0x3a2a10);
+          o.material.emissiveIntensity = 0.35;
+        }
+      }
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+
+  g.add(model);
   return g;
 }
 
-// Follaje: nivel 1 cubre el 50 % de los huecos, nivel 2 el 100 %
-const FOLIAGE = {
-  baby: { name: "Eucalipto baby blue", mat: silverMat, n: 16, geo: blade(0.11, 0.13, { cup: 0.2, tip: 0 }) },
-  parvi: { name: "Eucalipto parvifolia", mat: leafMat, n: 34, geo: blade(0.11, 0.045, { cup: 0.3 }) },
-  ruscus: { name: "Ruscus", mat: leafMat, n: 16, geo: blade(0.19, 0.08, { curl: 0.15, tip: 0.01 }) },
-  grass: { name: "Gramíneas", mat: std(0xb5a98a, { vertexColors: true }), n: 70, geo: blade(0.09, 0.008, { curl: 0.4 }) },
-};
-function buildFoliage() {
-  foliageGroup.traverse((o) => { if (o.userData.own) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });
-  foliageGroup.clear();
-  if (!state.foliage) return;
-  const f = FOLIAGE[state.foliageType], k = SCALE[state.size], spots = Math.round(getSize().max * 1.5);
-  const o = new THREE.Object3D();
-  for (let i = 0; i < spots; i += state.foliage === 1 ? 2 : 1) {
-    const a = i * 2.39996 + 1.2, r = Math.sqrt((i + 0.5) / spots) * 0.82 * k;
-    const end = new THREE.Vector3(Math.cos(a) * r, 1.55 - 0.4 * (r / k) * (r / k), Math.sin(a) * r);
-    const curve = new THREE.QuadraticBezierCurve3(BASE, new THREE.Vector3(end.x * 0.35, end.y * 0.65, end.z * 0.35), end);
-    const stem = mesh(new THREE.TubeGeometry(curve, 20, 0.006, 5), stemMat, foliageGroup);
-    stem.userData.own = true;
-    const leaves = new THREE.InstancedMesh(f.geo, f.mat, f.n);
-    for (let j = 0; j < f.n; j++) {
-      const t = 0.55 + (j / f.n) * 0.45;
-      o.position.copy(curve.getPoint(t));
-      o.rotation.set(0.7 + 0.4 * Math.sin(j), j * 2.4 + i, 0.3 * Math.sin(j * 3), "YXZ");
-      o.scale.setScalar(1.15 - (j / f.n) * 0.4);
-      o.updateMatrix();
-      leaves.setMatrixAt(j, o.matrix);
-    }
-    leaves.castShadow = leaves.receiveShadow = true;
-    foliageGroup.add(leaves);
-  }
-}
-
-// Generador determinista simple para el botón "Auto-acomodar"
-function seededRand(seed) {
-  let x = Math.sin(seed * 9301 + 49297) * 233280;
-  return x - Math.floor(x);
-}
-
-// Cada tallo se edita por separado
+// ---------------- Posicionamiento de tallos ----------------
 let stems = [], nextUid = 1, selected = null, spread = 1;
 const BASE = new THREE.Vector3(0, -0.14, 0);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -922,25 +685,38 @@ function syncStems() {
       while (used.has(slot)) slot++;
       const a = slot * 2.39996 + state.seed * 0.7;
       const r = Math.sqrt((slot + 0.3) / getSize().max);
-      stems.push({ uid: nextUid++, slot, type: f.id, x: Math.cos(a) * r, z: Math.sin(a) * r, h: 1, rot: (slot * 67) % 360 });
+      stems.push({
+        uid: nextUid++,
+        slot,
+        type: f.id,
+        x: Math.cos(a) * r,
+        z: Math.sin(a) * r,
+        h: 1,
+        rot: (slot * 67) % 360,
+      });
     }
   });
 }
+
 function placeFlower(s) {
-  const head = new THREE.Vector3(s.x * 0.68 * SCALE[state.size] * spread, (1.5 - 0.22 * (s.x * s.x + s.z * s.z)) * s.h, s.z * 0.68 * SCALE[state.size] * spread);
+  const k = SCALE[state.size];
+  const head = new THREE.Vector3(
+    s.x * 0.58 * k * spread,
+    (1.55 - 0.22 * (s.x * s.x + s.z * s.z)) * s.h,
+    s.z * 0.58 * k * spread
+  );
   const dir = head.sub(BASE);
-  const fl = createFlower(s.type, dir.length(), s.uid === selected ? pickMat : petalMat);
+  const fl = createFlower(s.type, dir.length(), s.uid === selected);
   fl.position.copy(BASE);
   fl.quaternion.setFromUnitVectors(UP, dir.normalize());
   fl.rotateY(THREE.MathUtils.degToRad(s.rot));
   fl.userData.uid = s.uid;
   return fl;
 }
+
 function rebuildBouquet() {
   buildWrap();
-  buildFoliage();
   syncStems();
-  flowersGroup.traverse((o) => { if (o.userData.own) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });
   flowersGroup.clear();
   stems.forEach((s) => flowersGroup.add(placeFlower(s)));
   if (!stems.some((s) => s.uid === selected)) selected = null;
@@ -964,7 +740,7 @@ function aim(e) {
   ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
 }
-wrap.style.touchAction = "none";
+
 wrap.addEventListener("pointerdown", (e) => {
   wrap.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, e);
@@ -976,10 +752,15 @@ wrap.addEventListener("pointerdown", (e) => {
   selected = o ? o.userData.uid : null;
   dragStem = stems.find((s) => s.uid === selected) || null;
   if (found) dragPlane.constant = -found.point.y;
-  if (dragStem && ray.ray.intersectPlane(dragPlane, hit))
-    dragStem.off = [dragStem.x - hit.x / (0.68 * SCALE[state.size] * spread), dragStem.z - hit.z / (0.68 * SCALE[state.size] * spread)];
+  if (dragStem && ray.ray.intersectPlane(dragPlane, hit)) {
+    dragStem.off = [
+      dragStem.x - hit.x / (0.58 * SCALE[state.size] * spread),
+      dragStem.z - hit.z / (0.58 * SCALE[state.size] * spread),
+    ];
+  }
   rebuildBouquet();
 });
+
 wrap.addEventListener("pointermove", (e) => {
   const prev = pointers.get(e.pointerId);
   if (!prev) return;
@@ -994,15 +775,18 @@ wrap.addEventListener("pointermove", (e) => {
   if (dragStem?.off) {
     aim(e);
     if (!ray.ray.intersectPlane(dragPlane, hit)) return;
-    let x = hit.x / (0.68 * SCALE[state.size] * spread) + dragStem.off[0], z = hit.z / (0.68 * SCALE[state.size] * spread) + dragStem.off[1];
+    let x = hit.x / (0.58 * SCALE[state.size] * spread) + dragStem.off[0];
+    let z = hit.z / (0.58 * SCALE[state.size] * spread) + dragStem.off[1];
     const l = Math.max(1, Math.hypot(x, z));
-    dragStem.x = x / l; dragStem.z = z / l;
+    dragStem.x = x / l;
+    dragStem.z = z / l;
     rebuildBouquet();
   } else {
     view.theta -= (e.clientX - prev.clientX) * 0.008;
     view.phi = THREE.MathUtils.clamp(view.phi - (e.clientY - prev.clientY) * 0.006, 0.05, 1.65);
   }
 });
+
 const release = (e) => { pointers.delete(e.pointerId); dragStem = null; pinch = 0; };
 wrap.addEventListener("pointerup", release);
 wrap.addEventListener("pointercancel", release);
@@ -1012,6 +796,7 @@ wrap.addEventListener("wheel", (e) => { e.preventDefault(); zoom(view.dist + e.d
   const s = stems.find((x) => x.uid === selected);
   if (s) { s[k] = Number(e.target.value); rebuildBouquet(); }
 }));
+
 $("ed-del").addEventListener("click", () => {
   const i = stems.findIndex((s) => s.uid === selected);
   if (i < 0) return;
@@ -1020,13 +805,9 @@ $("ed-del").addEventListener("click", () => {
   renderUI();
   rebuildBouquet();
 });
+
 $("spread").addEventListener("input", (e) => { spread = Number(e.target.value); rebuildBouquet(); });
 $("top-view").addEventListener("click", () => (view.phi = view.phi < 0.3 ? 1.3 : 0.05));
-document.querySelectorAll("[data-paper]").forEach((b) => b.addEventListener("click", () => {
-  paperMat.color.set(b.dataset.paper);
-  innerMat.color.set(b.dataset.paper).multiplyScalar(0.9);
-}));
-document.querySelectorAll("[data-ribbon]").forEach((b) => b.addEventListener("click", () => ribbonMat.color.set(b.dataset.ribbon)));
 
 function resize() {
   const w = wrap.clientWidth;
@@ -1044,7 +825,11 @@ resize();
 function animate() {
   requestAnimationFrame(animate);
   const { theta, phi, dist } = view;
-  camera.position.set(dist * Math.sin(phi) * Math.sin(theta), 0.55 + dist * Math.cos(phi), dist * Math.sin(phi) * Math.cos(theta));
+  camera.position.set(
+    dist * Math.sin(phi) * Math.sin(theta),
+    0.55 + dist * Math.cos(phi),
+    dist * Math.sin(phi) * Math.cos(theta)
+  );
   camera.position.multiplyScalar(camera.aspect < 0.9 ? 1.2 : 1);
   camera.lookAt(0, 0.55, 0);
   renderer.render(scene, camera);
@@ -1072,21 +857,18 @@ function renderUI() {
   const curSize = getSize();
   const totalStems = getTotalStems();
 
-  // Tamaños
   sizeGroup.innerHTML = SIZES.map(
     (s) => `
     <button class="size-btn ${s.id === state.size ? "active" : ""}" data-size="${s.id}" type="button">
       <strong>${s.name}</strong>
       <span>${s.max} tallos</span>
-    </button>
-  `
+    </button>`
   ).join("");
 
   sizeGroup.querySelectorAll(".size-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.size = btn.dataset.size;
       const max = getSize().max;
-      // Si el nuevo tamaño es menor al actual, recortamos suavemente
       while (getTotalStems() > max) {
         const f = FLOWERS.find((x) => state.counts[x.id] > 0);
         if (!f) break;
@@ -1097,11 +879,9 @@ function renderUI() {
     });
   });
 
-  // Progreso
   stemCounter.textContent = `${totalStems} / ${curSize.max}`;
   stemProgress.style.width = `${Math.min(100, (totalStems / curSize.max) * 100)}%`;
 
-  // Lista de flores
   flowerList.innerHTML = FLOWERS.map((f) => {
     const qty = state.counts[f.id] || 0;
     const canAdd = totalStems < curSize.max;
@@ -1115,8 +895,7 @@ function renderUI() {
           <span>${qty}</span>
           <button data-inc="${f.id}" ${!canAdd ? "disabled" : ""} type="button">+</button>
         </div>
-      </div>
-    `;
+      </div>`;
   }).join("");
 
   flowerList.querySelectorAll("[data-inc]").forEach((b) =>
@@ -1128,6 +907,7 @@ function renderUI() {
       }
     })
   );
+
   flowerList.querySelectorAll("[data-dec]").forEach((b) =>
     b.addEventListener("click", () => {
       const id = b.dataset.dec;
@@ -1138,40 +918,26 @@ function renderUI() {
       }
     })
   );
-  const box = $("foliage-box");
-  box.innerHTML = `<div class="flower-info"><select id="foliage-type" aria-label="Tipo de follaje" style="margin:0 0 8px">${Object.entries(FOLIAGE)
-    .map(([id, f]) => `<option value="${id}" ${id === state.foliageType ? "selected" : ""}>${f.name}</option>`).join("")}</select>
-    <div class="row">${["Sin follaje", "50 %", "100 %"].map((t, i) => `<button type="button" class="pill-btn" data-f="${i}" style="${state.foliage === i ? "background:#3f4230;color:#fff" : ""}">${t}</button>`).join("")}</div></div>`;
-  $("foliage-type").addEventListener("change", (e) => { state.foliageType = e.target.value; renderUI(); rebuildBouquet(); });
-  box.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => {
-    state.foliage = Number(b.dataset.f);
-    renderUI();
-    rebuildBouquet();
-  }));
 
-  // Resumen y footer
   const totalPrice = getTotalPrice();
   totalPriceEl.textContent = `S/ ${totalPrice}`;
   ctaBtn.disabled = totalStems === 0;
   ctaBtn.textContent = state.step === 1 ? "Continuar" : "Añadir al carrito";
 
   const flowerLines = FLOWERS.filter((f) => state.counts[f.id] > 0)
-    .map(
-      (f) => `<div class="summary-row"><span>${state.counts[f.id]} × ${f.name}</span><span>S/ ${state.counts[f.id] * f.price}</span></div>`
-    )
+    .map((f) => `<div class="summary-row"><span>${state.counts[f.id]} × ${f.name}</span><span>S/ ${state.counts[f.id] * f.price}</span></div>`)
     .join("");
+
   orderSummary.innerHTML = `
     <div class="summary-row"><span>Ramo ${curSize.name} (envoltorio y lazo)</span><span>S/ ${curSize.base}</span></div>
     ${flowerLines}
-    ${state.foliage ? `<div class="summary-row"><span>${FOLIAGE[state.foliageType].name} ${state.foliage * 50} %</span><span>S/ ${state.foliage * FOLIAGE_PRICE}</span></div>` : ""}
-    <div class="summary-row total"><span>Total</span><span>S/ ${totalPrice}</span></div>
-  `;
+    <div class="summary-row total"><span>Total</span><span>S/ ${totalPrice}</span></div>`;
 }
 
-// Tabs
 document.querySelectorAll(".step-tab").forEach((tab) => {
   tab.addEventListener("click", () => setStep(Number(tab.dataset.step)));
 });
+
 function setStep(n) {
   state.step = n;
   document.querySelectorAll(".step-tab").forEach((t) =>
@@ -1182,23 +948,23 @@ function setStep(n) {
   renderUI();
 }
 
-// Acciones
 document.getElementById("btn-arrange").addEventListener("click", () => {
   state.seed += 1;
   stems = [];
   rebuildBouquet();
 });
+
 document.getElementById("btn-clear").addEventListener("click", () => {
   FLOWERS.forEach((f) => (state.counts[f.id] = 0));
-  state.foliage = 0;
   stems = [];
   renderUI();
   rebuildBouquet();
 });
+
 document.getElementById("card-note").addEventListener("input", (e) => {
   state.note = e.target.value;
 });
-$("palette").addEventListener("change", (e) => (state.palette = e.target.value));
+
 ctaBtn.addEventListener("click", () => {
   if (state.step === 1) {
     setStep(2);
@@ -1207,9 +973,6 @@ ctaBtn.addEventListener("click", () => {
       type: "BLOOMEL_ADD_TO_CART",
       size: state.size,
       counts: state.counts,
-      foliage: state.foliage,
-      foliageType: state.foliageType,
-      palette: state.palette,
       note: state.note,
       stems,
       totalPrice: getTotalPrice(),
