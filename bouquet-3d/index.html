@@ -277,15 +277,6 @@
     transition: border-color 0.2s;
   }
   textarea:focus { border-color: var(--olive); }
-  select {
-    width: 100%;
-    padding: 11px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    font: inherit;
-    background: #fff;
-    margin-bottom: 18px;
-  }
   .summary-box {
     margin-top: 18px;
     border-top: 1px solid var(--border);
@@ -385,7 +376,7 @@
       <button class="pill-btn" id="btn-arrange" type="button">Auto-acomodar</button>
       <button class="pill-btn" id="btn-clear" type="button">Limpiar</button>
     </div>
-    <div class="loading-badge" id="loading-badge">Cargando modelos 3D…</div>
+    <div class="loading-badge" id="loading-badge">Cargando envoltorio…</div>
   </div>
 
   <!-- Panel lateral -->
@@ -398,7 +389,7 @@
     <!-- Paso 1 -->
     <div class="panel-body" id="step-1">
       <h2 class="section-title">Arma tu ramo</h2>
-      <p class="section-sub">Elige el tamaño y combina tus flores favoritas en vista 3D real.</p>
+      <p class="section-sub">Elige el tamaño y añade tus flores favoritas. Los modelos se cargan al seleccionarlos.</p>
 
       <div class="label">Tamaño del ramo</div>
       <div class="sizes" id="size-group"></div>
@@ -457,7 +448,6 @@ const SIZES = [
 
 const SCALE = { small: 0.84, medium: 1, large: 1.22 };
 
-// Ajusta el precio de cada flor si lo necesitas
 const FLOWERS = [
   ["rose", "Rosa", 12],
   ["tulip", "Tulipán", 14],
@@ -470,10 +460,11 @@ const FLOWERS = [
   ["lily", "Lirio", 16],
 ].map(([id, name, price]) => ({ id, name, price }));
 
+// Inicia vacío: solo se carga y muestra el papel
 const state = {
   step: 1,
   size: "medium",
-  counts: { rose: 3, tulip: 2, dahlia: 2 },
+  counts: {},
   note: "",
   seed: 1,
 };
@@ -500,7 +491,7 @@ wrap.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
 
-// Iluminación editorial neutra para respetar los colores originales de tus GLB
+// Iluminación neutra para respetar los colores originales de los GLB
 const hemi = new THREE.HemisphereLight(0xffffff, 0xcac2b4, 1.25);
 scene.add(hemi);
 
@@ -537,24 +528,23 @@ const flowersGroup = new THREE.Group();
 bouquetRoot.add(wrapGroup);
 bouquetRoot.add(flowersGroup);
 
-// ---------------- Carga de Modelos GLB (Colores Originales) ----------------
+// ---------------- Carga de Modelos GLB (Bajo demanda) ----------------
 const MODELS = {};
+const LOADING = new Set();
 let wrapModel = null;
 
 const loadingBadge = document.getElementById("loading-badge");
-let loadedCount = 0;
-const totalToLoad = FLOWERS.length + 1;
 
-function markLoaded() {
-  loadedCount++;
-  if (loadedCount >= totalToLoad) {
+function setBadge(text) {
+  if (!text) {
     loadingBadge.hidden = true;
   } else {
-    loadingBadge.textContent = `Cargando modelos (${loadedCount}/${totalToLoad})…`;
+    loadingBadge.textContent = text;
+    loadingBadge.hidden = false;
   }
 }
 
-// Normaliza cualquier GLB para que su base quede en y=0, centrado en X/Z y con la altura deseada
+// Normaliza el modelo: base en y=0 y centrado suavizado para tallos curvos
 function normalizeModel(sceneObj, targetHeight) {
   const box = new THREE.Box3().setFromObject(sceneObj);
   const size = box.getSize(new THREE.Vector3());
@@ -565,9 +555,9 @@ function normalizeModel(sceneObj, targetHeight) {
   sceneObj.scale.setScalar(s);
 
   sceneObj.position.set(
-    -center.x * s,
+    -center.x * s * 0.5,
     -box.min.y * s,
-    -center.z * s
+    -center.z * s * 0.5
   );
 
   const container = new THREE.Group();
@@ -581,7 +571,7 @@ dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5
 const loader = new GLTFLoader();
 loader.setDRACOLoader(dracoLoader);
 
-// Cargar envoltorio paperwrapped-v1.glb
+// Al inicio SOLO se carga el papel
 loader.load(
   `${BASE_URL}paperwrapped-v1.glb`,
   (gltf) => {
@@ -594,19 +584,24 @@ loader.load(
     });
     wrapModel = normalizeModel(raw, 2.25);
     buildWrap();
-    markLoaded();
+    setBadge(null);
   },
   undefined,
   () => {
     console.warn("No se pudo cargar paperwrapped-v1.glb");
-    markLoaded();
+    setBadge(null);
   }
 );
 
-// Cargar las 9 flores
-FLOWERS.forEach((f) => {
+// Carga una flor únicamente cuando el usuario la añade
+function ensureFlowerLoaded(id) {
+  if (MODELS[id] || LOADING.has(id)) return;
+  LOADING.add(id);
+  const info = FLOWERS.find((f) => f.id === id);
+  setBadge(`Cargando ${info ? info.name : id}…`);
+
   loader.load(
-    `${BASE_URL}${f.id}-v1.glb`,
+    `${BASE_URL}${id}-v1.glb`,
     (gltf) => {
       const raw = gltf.scene;
       raw.traverse((o) => {
@@ -615,17 +610,19 @@ FLOWERS.forEach((f) => {
           o.receiveShadow = true;
         }
       });
-      MODELS[f.id] = normalizeModel(raw, 1.0);
+      MODELS[id] = normalizeModel(raw, 1.0);
+      LOADING.delete(id);
+      if (LOADING.size === 0) setBadge(null);
       rebuildBouquet();
-      markLoaded();
     },
     undefined,
     () => {
-      console.warn(`No se pudo cargar ${f.id}-v1.glb`);
-      markLoaded();
+      console.warn(`No se pudo cargar ${id}-v1.glb`);
+      LOADING.delete(id);
+      if (LOADING.size === 0) setBadge(null);
     }
   );
-});
+}
 
 // ---------------- Envoltorio ----------------
 let builtSize = "";
@@ -637,7 +634,7 @@ function buildWrap() {
   const k = SCALE[state.size];
   const w = wrapModel.clone(true);
   w.scale.setScalar(k);
-  w.position.y = -0.88; // Apoya la base sobre la sombra
+  w.position.y = -0.88;
   wrapGroup.add(w);
 }
 
@@ -647,10 +644,9 @@ function createFlower(type, len, isSelected) {
   if (!MODELS[type]) return g;
 
   const model = MODELS[type].clone(true);
-  // Escalamos el modelo (normalizado a altura 1.0) al largo exacto del tallo
   model.scale.setScalar(len);
 
-  // Conservamos el color y textura ORIGINAL del GLB; solo añadimos un brillo sutil si está seleccionada
+  // Colores y texturas originales del GLB
   model.traverse((o) => {
     if (o.isMesh && o.material) {
       if (isSelected) {
@@ -671,10 +667,12 @@ function createFlower(type, len, isSelected) {
 
 // ---------------- Posicionamiento de tallos ----------------
 let stems = [], nextUid = 1, selected = null, spread = 1;
-const BASE = new THREE.Vector3(0, -0.14, 0);
+const BASE = new THREE.Vector3(0, -0.05, 0); // Dentro del lazo
 const UP = new THREE.Vector3(0, 1, 0);
+const MAX_SPREAD_RADIUS = 0.42; // Mantiene los tallos dentro del cono de papel
 
 function syncStems() {
+  const total = getTotalStems() || 1;
   FLOWERS.forEach((f) => {
     const mine = stems.filter((s) => s.type === f.id);
     const want = state.counts[f.id] || 0;
@@ -684,15 +682,15 @@ function syncStems() {
       let slot = 0;
       while (used.has(slot)) slot++;
       const a = slot * 2.39996 + state.seed * 0.7;
-      const r = Math.sqrt((slot + 0.3) / getSize().max);
+      const r = 0.18 + Math.sqrt((slot + 0.35) / Math.max(total, getSize().max)) * 0.67;
       stems.push({
         uid: nextUid++,
         slot,
         type: f.id,
         x: Math.cos(a) * r,
         z: Math.sin(a) * r,
-        h: 1,
-        rot: (slot * 67) % 360,
+        h: 0.94 + ((slot % 3) * 0.08),
+        rot: (slot * 137.5) % 360,
       });
     }
   });
@@ -700,10 +698,12 @@ function syncStems() {
 
 function placeFlower(s) {
   const k = SCALE[state.size];
+  const distFromCenter = Math.hypot(s.x, s.z);
+  const maxRadius = MAX_SPREAD_RADIUS * k * spread;
   const head = new THREE.Vector3(
-    s.x * 0.58 * k * spread,
-    (1.55 - 0.22 * (s.x * s.x + s.z * s.z)) * s.h,
-    s.z * 0.58 * k * spread
+    s.x * maxRadius,
+    (1.62 - 0.34 * (distFromCenter * distFromCenter)) * s.h,
+    s.z * maxRadius
   );
   const dir = head.sub(BASE);
   const fl = createFlower(s.type, dir.length(), s.uid === selected);
@@ -753,9 +753,10 @@ wrap.addEventListener("pointerdown", (e) => {
   dragStem = stems.find((s) => s.uid === selected) || null;
   if (found) dragPlane.constant = -found.point.y;
   if (dragStem && ray.ray.intersectPlane(dragPlane, hit)) {
+    const scaleR = MAX_SPREAD_RADIUS * SCALE[state.size] * spread;
     dragStem.off = [
-      dragStem.x - hit.x / (0.58 * SCALE[state.size] * spread),
-      dragStem.z - hit.z / (0.58 * SCALE[state.size] * spread),
+      dragStem.x - hit.x / scaleR,
+      dragStem.z - hit.z / scaleR,
     ];
   }
   rebuildBouquet();
@@ -775,8 +776,9 @@ wrap.addEventListener("pointermove", (e) => {
   if (dragStem?.off) {
     aim(e);
     if (!ray.ray.intersectPlane(dragPlane, hit)) return;
-    let x = hit.x / (0.58 * SCALE[state.size] * spread) + dragStem.off[0];
-    let z = hit.z / (0.58 * SCALE[state.size] * spread) + dragStem.off[1];
+    const scaleR = MAX_SPREAD_RADIUS * SCALE[state.size] * spread;
+    let x = hit.x / scaleR + dragStem.off[0];
+    let z = hit.z / scaleR + dragStem.off[1];
     const l = Math.max(1, Math.hypot(x, z));
     dragStem.x = x / l;
     dragStem.z = z / l;
@@ -900,8 +902,10 @@ function renderUI() {
 
   flowerList.querySelectorAll("[data-inc]").forEach((b) =>
     b.addEventListener("click", () => {
+      const id = b.dataset.inc;
       if (getTotalStems() < getSize().max) {
-        state.counts[b.dataset.inc] = (state.counts[b.dataset.inc] || 0) + 1;
+        state.counts[id] = (state.counts[id] || 0) + 1;
+        ensureFlowerLoaded(id);
         renderUI();
         rebuildBouquet();
       }
@@ -924,7 +928,7 @@ function renderUI() {
   ctaBtn.disabled = totalStems === 0;
   ctaBtn.textContent = state.step === 1 ? "Continuar" : "Añadir al carrito";
 
-  const flowerLines = FLOWERS.filter((f) => state.counts[f.id] > 0)
+  const flowerLines = FLOWERS.filter((f) => (state.counts[f.id] || 0) > 0)
     .map((f) => `<div class="summary-row"><span>${state.counts[f.id]} × ${f.name}</span><span>S/ ${state.counts[f.id] * f.price}</span></div>`)
     .join("");
 
@@ -955,7 +959,7 @@ document.getElementById("btn-arrange").addEventListener("click", () => {
 });
 
 document.getElementById("btn-clear").addEventListener("click", () => {
-  FLOWERS.forEach((f) => (state.counts[f.id] = 0));
+  state.counts = {};
   stems = [];
   renderUI();
   rebuildBouquet();
