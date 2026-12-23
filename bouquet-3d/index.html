@@ -411,6 +411,20 @@
     }
     .hint { display: none; }
   }
+  .tools { position:absolute; top:16px; right:16px; z-index:3; display:flex; flex-direction:column; gap:8px; padding:12px; width:210px; background:rgba(250,248,243,.93); border:1px solid var(--border); border-radius:14px; font-size:12px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+  .row input { width:120px; accent-color:var(--olive); }
+  .editor { top:auto; bottom:70px; }
+  .editor[hidden] { display:none; }
+  .hint { display:none; }
+  @media (max-width:800px) {
+    html, body { overflow:auto; }
+    .app { grid-template-columns:1fr; height:auto; }
+    .stage { height:70vh; }
+    .tools { width:170px; top:70px; right:8px; padding:8px; }
+    .editor { top:auto; left:8px; right:auto; bottom:64px; }
+    .row input { width:80px; }
+  }
 </style>
 </head>
 <body>
@@ -421,7 +435,18 @@
       <h1>BLOOMEL</h1>
       <span>Floristería de autor</span>
     </div>
-    <div id="canvas-wrap"></div>
+    <div class="tools">
+  <div class="row">Papel <button type="button" class="swatch" data-paper="#f6f2ea" style="background:#f6f2ea" aria-label="Papel #f6f2ea"></button><button type="button" class="swatch" data-paper="#f3d6dc" style="background:#f3d6dc" aria-label="Papel #f3d6dc"></button><button type="button" class="swatch" data-paper="#c9a77f" style="background:#c9a77f" aria-label="Papel #c9a77f"></button><button type="button" class="swatch" data-paper="#3d3a38" style="background:#3d3a38" aria-label="Papel #3d3a38"></button></div>
+  <div class="row">Lazo <button type="button" class="swatch" data-ribbon="#e3a9b4" style="background:#e3a9b4" aria-label="Lazo #e3a9b4"></button><button type="button" class="swatch" data-ribbon="#5e6623" style="background:#5e6623" aria-label="Lazo #5e6623"></button><button type="button" class="swatch" data-ribbon="#4b1f2d" style="background:#4b1f2d" aria-label="Lazo #4b1f2d"></button><button type="button" class="swatch" data-ribbon="#f4efe4" style="background:#f4efe4" aria-label="Lazo #f4efe4"></button></div>
+  <label class="row">Apertura <input type="range" id="spread" min="0.6" max="1.3" step="0.05" value="1"></label>
+  <button type="button" class="pill-btn" id="top-view">Vista superior</button>
+</div>
+<div class="tools editor" id="editor" hidden>
+  <label class="row">Altura <input type="range" id="ed-h" min="0.8" max="1.3" step="0.02"></label>
+  <label class="row">Rotación <input type="range" id="ed-rot" min="0" max="360"></label>
+  <button type="button" class="pill-btn" id="ed-del">Quitar esta flor</button>
+</div>
+<div id="canvas-wrap"></div>
     <div class="stage-actions">
       <button class="pill-btn" id="btn-arrange" type="button">Auto-acomodar</button>
       <button class="pill-btn" id="btn-clear" type="button">Limpiar</button>
@@ -582,78 +607,59 @@ const shadowPlane = new THREE.Mesh(
 shadowPlane.position.y = -0.82;
 bouquetRoot.add(shadowPlane);
 
-// Envoltorio signature (papel marfil fijo + lazo verde oliva)
+// Envoltorio con borde ondulado y lazo
+const paperMat = new THREE.MeshStandardMaterial({ color: 0xf6f2ea, roughness: 0.9, side: THREE.DoubleSide });
+const innerMat = new THREE.MeshStandardMaterial({ color: 0xe9e2d4, roughness: 0.95, side: THREE.DoubleSide });
+const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xe3a9b4, roughness: 0.45, side: THREE.DoubleSide });
+
+function surface(nu, nv, fn) {
+  const geo = new THREE.PlaneGeometry(1, 1, nu, nv);
+  const p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, ...fn(uv.getX(i), uv.getY(i)));
+  geo.computeVertexNormals();
+  return geo;
+}
+function sheet(from, to, R, top, drop, mat) {
+  const m = new THREE.Mesh(surface(90, 24, (u, t) => {
+    const a = from + (to - from) * u;
+    const edge = top - drop * Math.pow(Math.max(0, Math.cos(a)), 6) + 0.08 * Math.sin(a * 5);
+    const r = (0.19 + (R - 0.19) * Math.pow(t, 0.9)) * (1 + 0.05 * t * Math.sin(a * 9));
+    return [Math.sin(a) * r, -0.14 + (edge + 0.14) * t, Math.cos(a) * r];
+  }), mat);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+function ribbon(points, width) {
+  const c = new THREE.CatmullRomCurve3(points.map((q) => new THREE.Vector3(...q)));
+  return new THREE.Mesh(surface(40, 2, (u, v) => {
+    const q = c.getPoint(u);
+    const t = c.getTangent(u);
+    const side = new THREE.Vector3(-t.y, t.x, 0).normalize().multiplyScalar((v - 0.5) * width);
+    return q.add(side).toArray();
+  }), ribbonMat);
+}
 function buildWrap() {
   const g = new THREE.Group();
-  const paperMat = new THREE.MeshStandardMaterial({
-    color: 0xf2efe7,
-    roughness: 0.92,
-    metalness: 0.0,
-    side: THREE.DoubleSide,
-  });
-  const innerPaperMat = new THREE.MeshStandardMaterial({
-    color: 0xe6e0d2,
-    roughness: 0.95,
-    side: THREE.DoubleSide,
-  });
-  const ribbonMat = new THREE.MeshStandardMaterial({
-    color: 0x5e6623,
-    roughness: 0.65,
-    side: THREE.DoubleSide,
-  });
-
-  // Cono principal de papel
-  const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.24, 1.9, 48, 1, true), paperMat);
-  outer.position.y = 0.22;
-  outer.castShadow = true;
-  outer.receiveShadow = true;
-  g.add(outer);
-
-  // Capa trasera más alta para el efecto envolvente editorial
-  const back = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 0.26, 2.15, 48, 1, true, Math.PI * 0.62, Math.PI * 0.76), innerPaperMat);
-  back.position.set(0, 0.36, -0.06);
-  g.add(back);
-
-  // Base inferior cerrada
-  const baseCone = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.68, 32, 1, true), paperMat);
-  baseCone.position.y = -0.45;
-  g.add(baseCone);
-
-  // Cintura con lazo verde oliva
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.045, 14, 48), ribbonMat);
-  band.rotation.x = Math.PI / 2;
+  g.add(sheet(0, Math.PI * 2, 0.86, 1.2, 0.55, paperMat));
+  g.add(sheet(Math.PI * 0.45, Math.PI * 1.55, 0.98, 1.45, 0, innerMat));
+  g.add(sheet(-1.25, 0.15, 0.9, 0.92, 0, innerMat));
+  const skirt = new THREE.Mesh(surface(72, 8, (u, t) => {
+    const a = u * Math.PI * 2;
+    const r = (0.19 + 0.27 * (1 - t)) * (1 + 0.04 * Math.sin(a * 8) * (1 - t));
+    return [Math.sin(a) * r, -0.85 + 0.71 * t, Math.cos(a) * r];
+  }), paperMat);
+  g.add(skirt);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.1, 48, 1, true), ribbonMat);
   band.position.y = -0.14;
   g.add(band);
-
-  // Moño minimalista
-  const bowL = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.032, 10, 24), ribbonMat);
-  bowL.position.set(-0.14, -0.14, 0.26);
-  bowL.rotation.set(0.2, 0.25, 0.35);
-  bowL.scale.set(1.25, 0.75, 0.6);
-  g.add(bowL);
-
-  const bowR = bowL.clone();
-  bowR.position.x = 0.14;
-  bowR.rotation.set(0.2, -0.25, -0.35);
-  g.add(bowR);
-
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), ribbonMat);
-  knot.position.set(0, -0.14, 0.28);
+  [-1, 1].forEach((d) => {
+    g.add(ribbon([[0,-0.14,0.25],[d*0.2,-0.02,0.34],[d*0.42,-0.06,0.3],[d*0.36,-0.22,0.33],[0,-0.16,0.26]], 0.11));
+    g.add(ribbon([[0,-0.17,0.27],[d*0.12,-0.34,0.36],[d*0.17,-0.6,0.46],[d*0.27,-0.85,0.5]], 0.1));
+  });
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 20, 16), ribbonMat);
+  knot.position.set(0, -0.15, 0.28);
+  knot.scale.set(1.1, 0.9, 0.7);
   g.add(knot);
-
-  // Cintas colgantes
-  const tailGeo = new THREE.PlaneGeometry(0.08, 0.62, 1, 8);
-  const tailL = new THREE.Mesh(tailGeo, ribbonMat);
-  tailL.position.set(-0.08, -0.44, 0.27);
-  tailL.rotation.z = -0.18;
-  tailL.rotation.x = -0.06;
-  g.add(tailL);
-
-  const tailR = tailL.clone();
-  tailR.position.x = 0.08;
-  tailR.rotation.z = 0.18;
-  g.add(tailR);
-
   return g;
 }
 
@@ -710,73 +716,60 @@ function buildSampleFoliage() {
 }
 buildSampleFoliage();
 
-function createFlower(type, hexColor, stemLen = 1.45) {
-  const g = new THREE.Group();
-  const petalMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(hexColor),
-    roughness: 0.62,
-    metalness: 0.02,
-    side: THREE.DoubleSide,
+// Pétalo curvo con sombreado en la base
+function petalGeo(len, wid, cup, curl, ruffle) {
+  const geo = surface(10, 10, (u, v) => {
+    const x = u - 0.5;
+    const w = wid * Math.sqrt(Math.sin(Math.PI * Math.min(v * 0.88 + 0.06, 1)));
+    const wave = ruffle * Math.sin(u * 22) * v * v;
+    return [x * w, v * len + wave * 0.6, -cup * 4 * x * x * w + curl * v * v * v * len + wave];
   });
-
-  // Tallo
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, stemLen, 8), stemMat);
-  stem.position.y = stemLen / 2;
-  g.add(stem);
-
-  // Cabeza de flor
-  const head = new THREE.Group();
-  head.position.y = stemLen;
-
-  if (type === "rose") {
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 12), petalMat);
-    core.position.y = 0.04;
-    head.add(core);
-    for (let ring = 0; ring < 3; ring++) {
-      const n = 5 + ring * 2;
-      const r = 0.065 + ring * 0.048;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2 + ring * 0.4;
-        const p = new THREE.Mesh(new THREE.SphereGeometry(0.075 + ring * 0.012, 10, 10), petalMat);
-        p.scale.set(1, 1.15, 0.28);
-        p.position.set(Math.cos(a) * r, 0.04 + ring * 0.01, Math.sin(a) * r);
-        p.lookAt(0, 0.16, 0);
-        head.add(p);
-      }
-    }
-  } else if (type === "tulip") {
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const p = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), petalMat);
-      p.scale.set(0.68, 1.35, 0.26);
-      p.position.set(Math.cos(a) * 0.068, 0.12, Math.sin(a) * 0.068);
-      p.rotation.y = -a + Math.PI / 2;
-      p.rotation.x = 0.18;
-      head.add(p);
-    }
-  } else {
-    // Peonía / Camelia
-    const center = new THREE.Mesh(
-      new THREE.SphereGeometry(0.06, 12, 12),
-      new THREE.MeshStandardMaterial({ color: 0xe6c15a, roughness: 0.7 })
-    );
-    center.position.y = 0.05;
-    head.add(center);
-    for (let ring = 0; ring < 3; ring++) {
-      const n = 6 + ring * 3;
-      const r = 0.08 + ring * 0.058;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2 + ring * 0.5;
-        const p = new THREE.Mesh(new THREE.SphereGeometry(0.095 + ring * 0.015, 10, 10), petalMat);
-        p.scale.set(1.05, 0.9, 0.24);
-        p.position.set(Math.cos(a) * r, 0.05 - ring * 0.015, Math.sin(a) * r);
-        p.rotation.y = -a + Math.PI / 2;
-        p.rotation.x = 0.55 + ring * 0.28;
-        head.add(p);
-      }
-    }
+  const uv = geo.attributes.uv, col = [];
+  for (let i = 0; i < uv.count; i++) {
+    const k = 0.62 + 0.45 * uv.getY(i);
+    col.push(k, k, k);
   }
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  return geo;
+}
+// [cantidad, apertura, largo, ancho, radio, concavidad, rizo, ondas]
+const SHAPES = {
+  rose: [[3,0.02,0.15,0.11,0.008,0.5,-0.05,0],[5,0.22,0.17,0.13,0.022,0.45,0.08,0],[6,0.55,0.18,0.15,0.035,0.35,0.18,0],[7,0.95,0.19,0.17,0.04,0.25,0.25,0]],
+  tulip: [[3,0.2,0.3,0.19,0.035,0.45,-0.12,0],[3,0.34,0.29,0.18,0.045,0.4,-0.08,0]],
+  peony: [[7,0.15,0.15,0.11,0.01,0.4,0,0.018],[9,0.45,0.19,0.14,0.025,0.35,0.05,0.016],[10,0.8,0.22,0.16,0.035,0.3,0.1,0.013],[11,1.2,0.24,0.18,0.04,0.25,0.12,0.01]],
+};
+const PETALS = Object.fromEntries(Object.entries(SHAPES).map(([k, rings]) =>
+  [k, rings.map((r) => petalGeo(r[2], r[3], r[5], r[6], r[7]))]));
+const leafGeo = petalGeo(0.34, 0.13, 0.3, 0.15, 0);
+const leafMat = new THREE.MeshStandardMaterial({ color: 0x55703a, roughness: 0.75, side: THREE.DoubleSide, vertexColors: true });
 
+function createFlower(type, hexColor, len) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: hexColor, roughness: 0.6, side: THREE.DoubleSide, vertexColors: true });
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, len, 8), stemMat);
+  stem.position.y = len / 2;
+  g.add(stem);
+  [[0.62, 1], [0.74, -1]].forEach(([t, d]) => {
+    const leaf = new THREE.Mesh(leafGeo, leafMat);
+    leaf.position.y = len * t;
+    leaf.rotation.set(0, d * 1.4, d * 0.7);
+    g.add(leaf);
+  });
+  const head = new THREE.Group();
+  head.position.y = len;
+  head.scale.setScalar(1.15);
+  SHAPES[type].forEach(([n, tilt, , , r], ring) => {
+    for (let i = 0; i < n; i++) {
+      const pivot = new THREE.Group();
+      pivot.rotation.y = (i / n) * Math.PI * 2 + ring * 0.8;
+      const p = new THREE.Mesh(PETALS[type][ring], mat);
+      p.position.z = r;
+      p.rotation.x = tilt + (i % 3) * 0.05;
+      p.castShadow = true;
+      pivot.add(p);
+      head.add(pivot);
+    }
+  });
   g.add(head);
   return g;
 }
@@ -787,52 +780,126 @@ function seededRand(seed) {
   return x - Math.floor(x);
 }
 
-function rebuildBouquet() {
-  flowersGroup.clear();
-  const list = [];
+// Cada tallo se edita por separado
+let stems = [], nextUid = 1, selected = null, spread = 1;
+const BASE = new THREE.Vector3(0, -0.14, 0);
+const UP = new THREE.Vector3(0, 1, 0);
+
+function syncStems() {
   FLOWERS.forEach((f) => {
-    const n = state.counts[f.id] || 0;
-    for (let i = 0; i < n; i++) list.push({ id: f.id, color: state.activeColor[f.id] });
-  });
-
-  // Mezcla suave según state.seed
-  list.sort((a, b) => seededRand(state.seed + a.id.charCodeAt(0)) - 0.5);
-
-  const total = list.length;
-  const maxSpread = total <= 6 ? 0.34 : total <= 12 ? 0.44 : 0.52;
-
-  list.forEach((item, idx) => {
-    const angle = idx * 2.39996 + state.seed * 0.7; // ángulo dorado
-    const rad = Math.sqrt((idx + 0.5) / Math.max(total, 1)) * maxSpread;
-    const h = 1.48 + (1 - rad / Math.max(maxSpread, 0.1)) * 0.24 + (seededRand(state.seed + idx) - 0.5) * 0.1;
-
-    const fl = createFlower(item.id, item.color, h);
-    fl.position.set(Math.cos(angle) * rad * 0.28, -0.08, Math.sin(angle) * rad * 0.28);
-    fl.rotation.x = Math.sin(angle) * rad * 0.75;
-    fl.rotation.z = -Math.cos(angle) * rad * 0.75;
-    flowersGroup.add(fl);
+    const mine = stems.filter((s) => s.type === f.id);
+    const want = state.counts[f.id] || 0;
+    mine.slice(want).forEach((s) => stems.splice(stems.indexOf(s), 1));
+    for (let i = mine.length; i < want; i++) {
+      const n = nextUid++;
+      const a = n * 2.39996 + state.seed * 0.7;
+      const r = Math.sqrt(seededRand(state.seed + n * 3)) * 0.95;
+      stems.push({ uid: n, type: f.id, x: Math.cos(a) * r, z: Math.sin(a) * r, h: 1, rot: Math.round(seededRand(n) * 360) });
+    }
   });
 }
+function placeFlower(s) {
+  const head = new THREE.Vector3(s.x * 0.64 * spread, (1.5 - 0.22 * (s.x * s.x + s.z * s.z)) * s.h, s.z * 0.64 * spread);
+  const dir = head.sub(BASE);
+  const fl = createFlower(s.type, state.activeColor[s.type], dir.length());
+  fl.position.copy(BASE);
+  fl.quaternion.setFromUnitVectors(UP, dir.normalize());
+  fl.rotateY(THREE.MathUtils.degToRad(s.rot));
+  fl.userData.uid = s.uid;
+  if (s.uid === selected) fl.traverse((o) => {
+    if (o.isMesh && o.material !== stemMat && o.material !== leafMat) o.material.emissive.set(0x3a2a10);
+  });
+  return fl;
+}
+function rebuildBouquet() {
+  syncStems();
+  flowersGroup.children.forEach((fl) => fl.traverse((o) => o.isMesh && o.geometry.type === "CylinderGeometry" && o.geometry.dispose()));
+  flowersGroup.clear();
+  stems.forEach((s) => flowersGroup.add(placeFlower(s)));
+  if (!stems.some((s) => s.uid === selected)) selected = null;
+  editor.hidden = !selected;
+  const s = stems.find((x) => x.uid === selected);
+  if (s) ["h", "rot"].forEach((k) => ($("ed-" + k).value = s[k]));
+}
 
-// ---------------- Controles de cámara ----------------
-let rotY = -0.18;
-let targetRotY = -0.18;
-let dragging = false;
-let lastX = 0;
+// ---------------- Cámara 360° y arrastre de flores ----------------
+const $ = (id) => document.getElementById(id);
+const editor = $("editor");
+const view = { theta: 0, phi: 1.3, dist: 7.4 };
+const pointers = new Map();
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
+const dragPlane = new THREE.Plane(UP, 0);
+let dragStem = null, pinch = 0;
+const zoom = (d) => (view.dist = THREE.MathUtils.clamp(d, 4, 10));
 
+function aim(e) {
+  const b = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+}
+wrap.style.touchAction = "none";
 wrap.addEventListener("pointerdown", (e) => {
-  dragging = true;
-  lastX = e.clientX;
   wrap.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, e);
+  if (pointers.size > 1) { dragStem = null; return; }
+  aim(e);
+  const found = ray.intersectObjects(flowersGroup.children, true)[0];
+  let o = found?.object;
+  while (o && !o.userData.uid) o = o.parent;
+  selected = o ? o.userData.uid : null;
+  dragStem = stems.find((s) => s.uid === selected) || null;
+  if (found) dragPlane.constant = -found.point.y;
+  if (dragStem && ray.ray.intersectPlane(dragPlane, hit))
+    dragStem.off = [dragStem.x - hit.x / (0.64 * spread), dragStem.z - hit.z / (0.64 * spread)];
+  rebuildBouquet();
 });
 wrap.addEventListener("pointermove", (e) => {
-  if (!dragging) return;
-  const dx = e.clientX - lastX;
-  lastX = e.clientX;
-  targetRotY += dx * 0.01;
+  const prev = pointers.get(e.pointerId);
+  if (!prev) return;
+  pointers.set(e.pointerId, e);
+  if (pointers.size > 1) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    if (pinch) zoom(view.dist * (pinch / d));
+    pinch = d;
+    return;
+  }
+  if (dragStem?.off) {
+    aim(e);
+    if (!ray.ray.intersectPlane(dragPlane, hit)) return;
+    let x = hit.x / (0.64 * spread) + dragStem.off[0], z = hit.z / (0.64 * spread) + dragStem.off[1];
+    const l = Math.max(1, Math.hypot(x, z));
+    dragStem.x = x / l; dragStem.z = z / l;
+    rebuildBouquet();
+  } else {
+    view.theta -= (e.clientX - prev.clientX) * 0.008;
+    view.phi = THREE.MathUtils.clamp(view.phi - (e.clientY - prev.clientY) * 0.006, 0.05, 1.65);
+  }
 });
-wrap.addEventListener("pointerup", () => (dragging = false));
-wrap.addEventListener("pointercancel", () => (dragging = false));
+const release = (e) => { pointers.delete(e.pointerId); dragStem = null; pinch = 0; };
+wrap.addEventListener("pointerup", release);
+wrap.addEventListener("pointercancel", release);
+wrap.addEventListener("wheel", (e) => { e.preventDefault(); zoom(view.dist + e.deltaY * 0.004); }, { passive: false });
+
+["h", "rot"].forEach((k) => $("ed-" + k).addEventListener("input", (e) => {
+  const s = stems.find((x) => x.uid === selected);
+  if (s) { s[k] = Number(e.target.value); rebuildBouquet(); }
+}));
+$("ed-del").addEventListener("click", () => {
+  const i = stems.findIndex((s) => s.uid === selected);
+  if (i < 0) return;
+  state.counts[stems[i].type]--;
+  stems.splice(i, 1);
+  renderUI();
+  rebuildBouquet();
+});
+$("spread").addEventListener("input", (e) => { spread = Number(e.target.value); rebuildBouquet(); });
+$("top-view").addEventListener("click", () => (view.phi = view.phi < 0.3 ? 1.3 : 0.05));
+document.querySelectorAll("[data-paper]").forEach((b) => b.addEventListener("click", () => {
+  paperMat.color.set(b.dataset.paper);
+  innerMat.color.set(b.dataset.paper).multiplyScalar(0.9);
+}));
+document.querySelectorAll("[data-ribbon]").forEach((b) => b.addEventListener("click", () => ribbonMat.color.set(b.dataset.ribbon)));
 
 function resize() {
   const w = wrap.clientWidth;
@@ -849,8 +916,9 @@ resize();
 
 function animate() {
   requestAnimationFrame(animate);
-  rotY += (targetRotY - rotY) * 0.12;
-  bouquetRoot.rotation.y = rotY;
+  const { theta, phi, dist } = view;
+  camera.position.set(dist * Math.sin(phi) * Math.sin(theta), 0.55 + dist * Math.cos(phi), dist * Math.sin(phi) * Math.cos(theta));
+  camera.lookAt(0, 0.55, 0);
   renderer.render(scene, camera);
 }
 animate();
@@ -992,6 +1060,7 @@ function setStep(n) {
 // Acciones
 document.getElementById("btn-arrange").addEventListener("click", () => {
   state.seed += 1;
+  stems = [];
   rebuildBouquet();
 });
 document.getElementById("btn-clear").addEventListener("click", () => {
@@ -1012,6 +1081,7 @@ ctaBtn.addEventListener("click", () => {
       counts: state.counts,
       colors: state.activeColor,
       note: state.note,
+      stems,
       totalPrice: getTotalPrice(),
     };
     window.parent?.postMessage(payload, "*");
