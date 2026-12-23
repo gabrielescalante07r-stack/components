@@ -141,7 +141,8 @@ import { DRACOLoader } from "https://esm.sh/three@0.160.0/examples/jsm/loaders/D
 
 const BASE_URL = "https://cdn.jsdelivr.net/gh/gabrielescalante07r-stack/components@main/models/";
 
-// ---------- Ajustes de separación ----------
+// ---------- Ajustes de las flores ----------
+const FLOWER_SIZE = 1.15;       // tamaño de cada flor, igual en los 3 ramos
 const MAX_SPREAD_RADIUS = 0.55; // ancho del ramo
 const MAX_GAP = 0.8;            // distancia máxima entre flores (0 a 1)
 
@@ -358,9 +359,12 @@ function placeFlower(s) {
   const dist = Math.hypot(s.x, s.z);
   const h = 0.75 + s.alt * 0.007 + s.lift;
   const dir = new THREE.Vector3(s.x * radius, (1.62 - 0.34 * dist * dist) * h, s.z * radius).sub(BASE);
-  const fl = createFlower(s.type, dir.length(), s.uid === selected);
-  fl.position.copy(BASE);
-  fl.quaternion.setFromUnitVectors(UP, dir.normalize());
+  const fl = createFlower(s.type, FLOWER_SIZE, s.uid === selected);
+  // La altura sube o baja la flor sin cambiar su tamaño
+  const length = dir.length();
+  dir.normalize();
+  fl.position.copy(BASE).addScaledVector(dir, length - FLOWER_SIZE);
+  fl.quaternion.setFromUnitVectors(UP, dir);
   fl.rotateY(THREE.MathUtils.degToRad(s.rot));
   fl.rotateX(THREE.MathUtils.degToRad(s.tilt));
   fl.userData.uid = s.uid;
