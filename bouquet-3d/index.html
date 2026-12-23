@@ -437,6 +437,7 @@ import { GLTFLoader } from "https://esm.sh/three@0.160.0/examples/jsm/loaders/GL
 import { DRACOLoader } from "https://esm.sh/three@0.160.0/examples/jsm/loaders/DRACOLoader.js";
 
 // ---------------- Configuración de GitHub ----------------
+import { MeshoptSimplifier } from "https://cdn.jsdelivr.net/npm/meshoptimizer@1.3.0/meshopt_simplifier.js";
 const BASE_URL = "https://cdn.jsdelivr.net/gh/gabrielescalante07r-stack/components@main/models/";
 
 // ---------------- Catálogo y Estado ----------------
@@ -520,7 +521,7 @@ const shadowPlane = new THREE.Mesh(
   new THREE.CircleGeometry(1.1, 48).rotateX(-Math.PI / 2),
   new THREE.MeshBasicMaterial({ color: 0x2b2623, transparent: true, opacity: 0.06 })
 );
-shadowPlane.position.y = -0.88;
+shadowPlane.position.y = -0.92;
 bouquetRoot.add(shadowPlane);
 
 const wrapGroup = new THREE.Group();
@@ -544,25 +545,62 @@ function setBadge(text) {
   }
 }
 
-// Normaliza el modelo: base en y=0 y centrado suavizado para tallos curvos
-function normalizeModel(sceneObj, targetHeight) {
-  const box = new THREE.Box3().setFromObject(sceneObj);
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
+// Ajustes por modelo. cut: desde qué altura (0 a 1) empieza la flor; w: ancho en el ramo;
+// tilt: giro para que mire arriba; keep: descarta hojas u otras flores; sink: cuánto baja
+const CFG = {
+  rose: { cut: 0.645, w: 0.44 },
+  tulip: { cut: 0.71, w: 0.3 },
+  dahlia: { cut: 0.58, w: 0.5, keep: (x, y, z) => !(z < -0.03 && y < 0.73) },
+  gerbera: { cut: 0.585, w: 0.48, tilt: -0.75 },
+  daisy: { cut: 0.79, w: 0.34, keep: (x, y, z) => x > -0.03 && z < 0.2 },
+  orchid: { cut: 0.28, w: 0.36, sink: 0.3, keep: (x) => x < 0.17 },
+  carnation: { cut: 0.68, w: 0.38 },
+  sunflower: { cut: 0.68, w: 0.55 },
+  lily: { cut: 0.69, w: 0.52, keep: (x, y, z) => !(x < -0.09 && z < -0.05) && Math.hypot(x - 0.05, z) < 0.25 && (y > 0.745 || Math.hypot(x - 0.045, z) < 0.08) },
+};
 
-  const maxDim = Math.max(size.x, size.y, size.z) || 1;
-  const s = targetHeight / (size.y || maxDim);
-  sceneObj.scale.setScalar(s);
-
-  sceneObj.position.set(
-    -center.x * s * 0.5,
-    -box.min.y * s,
-    -center.z * s * 0.5
-  );
-
-  const container = new THREE.Group();
-  container.add(sceneObj);
-  return container;
+// Recorta y aligera en memoria: tus archivos originales no cambian
+function lighten(root, target, cfg) {
+  root.updateMatrixWorld(true);
+  const out = new THREE.Group(), meshes = [];
+  root.traverse((o) => o.isMesh && meshes.push(o));
+  meshes.forEach((m) => {
+    const src = m.geometry.clone().applyMatrix4(m.matrixWorld);
+    const P = src.attributes.position, all = src.index ? src.index.array : [...Array(P.count).keys()];
+    const ok = (i) => !cfg || (P.getY(i) > cfg.cut && (!cfg.keep || cfg.keep(P.getX(i), P.getY(i), P.getZ(i))));
+    const idx = [];
+    for (let t = 0; t < all.length; t += 3)
+      if (ok(all[t]) && ok(all[t + 1]) && ok(all[t + 2])) idx.push(all[t], all[t + 1], all[t + 2]);
+    if (!idx.length) return;
+    const pos = new Float32Array(P.count * 3);
+    for (let i = 0; i < P.count; i++) pos.set([P.getX(i), P.getY(i), P.getZ(i)], i * 3);
+    let list = new Uint32Array(idx);
+    if (list.length > target * 3) list = MeshoptSimplifier.simplify(list, pos, 3, target * 3, 0.03)[0];
+    const map = new Map(), order = [];
+    const index = Array.from(list, (v) => (map.has(v) || (map.set(v, order.length), order.push(v)), map.get(v)));
+    const geo = new THREE.BufferGeometry();
+    Object.entries(src.attributes).forEach(([name, a]) => {
+      const data = new a.array.constructor(order.length * a.itemSize);
+      order.forEach((v, n) => { for (let c = 0; c < a.itemSize; c++) data[n * a.itemSize + c] = a.array[v * a.itemSize + c]; });
+      geo.setAttribute(name, new THREE.BufferAttribute(data, a.itemSize, a.normalized));
+    });
+    geo.setIndex(index);
+    if (cfg?.tilt) geo.rotateX(cfg.tilt);
+    m.material.side = THREE.DoubleSide;
+    const mesh = new THREE.Mesh(geo, m.material);
+    mesh.castShadow = mesh.receiveShadow = true;
+    out.add(mesh);
+  });
+  return out;
+}
+// Base en y = 0, centrado, y escalado a un ancho (flor) o alto (papel) fijo
+function normalizeModel(obj, size, byHeight) {
+  const box = new THREE.Box3().setFromObject(obj);
+  const d = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const k = size / (byHeight ? d.y : Math.max(d.x, d.z));
+  obj.scale.setScalar(k);
+  obj.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+  return new THREE.Group().add(obj);
 }
 
 const dracoLoader = new DRACOLoader();
@@ -574,15 +612,10 @@ loader.setDRACOLoader(dracoLoader);
 // Al inicio SOLO se carga el papel
 loader.load(
   `${BASE_URL}paperwrapped-v1.glb`,
-  (gltf) => {
-    const raw = gltf.scene;
-    raw.traverse((o) => {
-      if (o.isMesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
-    });
-    wrapModel = normalizeModel(raw, 2.25);
+  async (gltf) => {
+    await MeshoptSimplifier.ready;
+    wrapModel = normalizeModel(lighten(gltf.scene, 70000), WRAP, true);
+    builtSize = "";
     buildWrap();
     setBadge(null);
   },
@@ -602,15 +635,9 @@ function ensureFlowerLoaded(id) {
 
   loader.load(
     `${BASE_URL}${id}-v1.glb`,
-    (gltf) => {
-      const raw = gltf.scene;
-      raw.traverse((o) => {
-        if (o.isMesh) {
-          o.castShadow = true;
-          o.receiveShadow = true;
-        }
-      });
-      MODELS[id] = normalizeModel(raw, 1.0);
+    async (gltf) => {
+      await MeshoptSimplifier.ready;
+      MODELS[id] = normalizeModel(lighten(gltf.scene, 16000, CFG[id]), CFG[id].w);
       LOADING.delete(id);
       if (LOADING.size === 0) setBadge(null);
       rebuildBouquet();
@@ -625,6 +652,7 @@ function ensureFlowerLoaded(id) {
 }
 
 // ---------------- Envoltorio ----------------
+const WRAP = 2.24;
 let builtSize = "";
 function buildWrap() {
   if (!wrapModel) return;
@@ -634,42 +662,48 @@ function buildWrap() {
   const k = SCALE[state.size];
   const w = wrapModel.clone(true);
   w.scale.setScalar(k);
-  w.position.y = -0.88;
+  w.position.y = BASE.y - 0.34 * WRAP * k; // el lazo queda donde se juntan los tallos
   wrapGroup.add(w);
 }
 
 // ---------------- Flores ----------------
-function createFlower(type, len, isSelected) {
+const stemMat = new THREE.MeshStandardMaterial({ color: 0x55703a, roughness: 0.8, side: THREE.DoubleSide });
+const leafGeo = new THREE.SphereGeometry(1, 12, 8).scale(0.035, 0.11, 0.006).translate(0, 0.1, 0);
+function createFlower(type, end, isSelected, rot) {
   const g = new THREE.Group();
   if (!MODELS[type]) return g;
-
-  const model = MODELS[type].clone(true);
-  model.scale.setScalar(len);
-
-  // Colores y texturas originales del GLB
-  model.traverse((o) => {
-    if (o.isMesh && o.material) {
-      if (isSelected) {
-        o.material = o.material.clone();
-        if (o.material.emissive) {
-          o.material.emissive.setHex(0x3a2a10);
-          o.material.emissiveIntensity = 0.35;
-        }
-      }
-      o.castShadow = true;
-      o.receiveShadow = true;
-    }
+  const mid = new THREE.Vector3(end.x * 0.3, BASE.y + (end.y - BASE.y) * 0.6, end.z * 0.3);
+  const curve = new THREE.QuadraticBezierCurve3(BASE, mid, end);
+  const stem = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.013, 7), stemMat);
+  stem.userData.own = true;
+  g.add(stem);
+  [0.62, 0.78].forEach((t, i) => {
+    const leaf = new THREE.Mesh(leafGeo, stemMat);
+    leaf.position.copy(curve.getPoint(t));
+    leaf.rotation.set(0.5, rot + i * 2.6, i ? -0.8 : 0.8);
+    g.add(leaf);
   });
-
-  g.add(model);
+  const head = new THREE.Group(), model = MODELS[type].clone(true);
+  head.position.copy(end);
+  // la flor sigue la inclinación del tallo, sin voltearse
+  head.quaternion.setFromUnitVectors(UP, curve.getTangent(1)).slerp(new THREE.Quaternion(), 0.45);
+  model.rotation.y = rot;
+  model.position.y = -(CFG[type].sink || 0);
+  if (isSelected) model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = o.material.clone();
+    o.material.emissive?.setHex(0x3a2a10);
+  });
+  head.add(model);
+  g.add(head);
   return g;
 }
 
 // ---------------- Posicionamiento de tallos ----------------
 let stems = [], nextUid = 1, selected = null, spread = 1;
-const BASE = new THREE.Vector3(0, -0.05, 0); // Dentro del lazo
+const BASE = new THREE.Vector3(0, -0.14, 0); // Dentro del lazo
 const UP = new THREE.Vector3(0, 1, 0);
-const MAX_SPREAD_RADIUS = 0.42; // Mantiene los tallos dentro del cono de papel
+const MAX_SPREAD_RADIUS = 0.55; // Mantiene los tallos dentro del cono de papel
 
 function syncStems() {
   const total = getTotalStems() || 1;
@@ -689,27 +723,47 @@ function syncStems() {
         type: f.id,
         x: Math.cos(a) * r,
         z: Math.sin(a) * r,
-        h: 0.94 + ((slot % 3) * 0.08),
+        h: 1,
         rot: (slot * 137.5) % 360,
       });
     }
   });
 }
 
-function placeFlower(s) {
-  const k = SCALE[state.size];
-  const distFromCenter = Math.hypot(s.x, s.z);
-  const maxRadius = MAX_SPREAD_RADIUS * k * spread;
-  const head = new THREE.Vector3(
-    s.x * maxRadius,
-    (1.62 - 0.34 * (distFromCenter * distFromCenter)) * s.h,
-    s.z * maxRadius
-  );
-  const dir = head.sub(BASE);
-  const fl = createFlower(s.type, dir.length(), s.uid === selected);
-  fl.position.copy(BASE);
-  fl.quaternion.setFromUnitVectors(UP, dir.normalize());
-  fl.rotateY(THREE.MathUtils.degToRad(s.rot));
+// Las flores se encogen si hay muchas para el tamaño elegido
+const headScale = () => THREE.MathUtils.clamp(Math.sqrt((10 * SCALE[state.size] ** 2) / stems.length), 0.62, 1.15);
+// Reparte según las flores que hay y separa las que se encimen
+function arrange() {
+  const n = stems.length, fill = Math.min(1, Math.sqrt(n / 6)), reach = MAX_SPREAD_RADIUS * SCALE[state.size] * spread;
+  stems.forEach((s, i) => {
+    if (s.moved) return;
+    const a = i * 2.39996 + state.seed * 0.7, r = Math.sqrt((i + 0.3) / n) * fill;
+    s.x = Math.cos(a) * r;
+    s.z = Math.sin(a) * r;
+  });
+  for (let it = 0; it < 60; it++) stems.forEach((p, i) => stems.slice(i + 1).forEach((q) => {
+    const min = ((CFG[p.type].w + CFG[q.type].w) * 0.44 * headScale()) / reach;
+    const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 0.001;
+    if (d >= min) return;
+    const push = (min - d) / d / 4;
+    [[p, -1], [q, 1]].forEach(([s, sign]) => {
+      if (s.moved) return;
+      s.x += dx * push * sign;
+      s.z += dz * push * sign;
+      const l = Math.max(1, Math.hypot(s.x, s.z));
+      s.x /= l; s.z /= l;
+    });
+  }));
+}
+function placeFlower(s, i) {
+  const k = SCALE[state.size], reach = MAX_SPREAD_RADIUS * k * spread;
+  const rim = 0.66 * WRAP * k; // borde del papel sobre el lazo
+  // cúpula, con alturas alternadas para que las que se rozan no se atraviesen
+  const y = BASE.y + rim * (0.98 - 0.2 * (s.x * s.x + s.z * s.z) + ((i % 3) - 1) * 0.045) * s.h;
+  const end = new THREE.Vector3(s.x * reach, y, s.z * reach);
+  const fl = createFlower(s.type, end, s.uid === selected, THREE.MathUtils.degToRad(s.rot));
+  const head = fl.children[fl.children.length - 1];
+  head?.scale.setScalar(headScale());
   fl.userData.uid = s.uid;
   return fl;
 }
@@ -717,8 +771,10 @@ function placeFlower(s) {
 function rebuildBouquet() {
   buildWrap();
   syncStems();
+  arrange();
+  flowersGroup.traverse((o) => o.userData.own && o.geometry.dispose());
   flowersGroup.clear();
-  stems.forEach((s) => flowersGroup.add(placeFlower(s)));
+  stems.forEach((s, i) => flowersGroup.add(placeFlower(s, i)));
   if (!stems.some((s) => s.uid === selected)) selected = null;
   editor.hidden = !selected;
   const s = stems.find((x) => x.uid === selected);
@@ -780,6 +836,7 @@ wrap.addEventListener("pointermove", (e) => {
     let x = hit.x / scaleR + dragStem.off[0];
     let z = hit.z / scaleR + dragStem.off[1];
     const l = Math.max(1, Math.hypot(x, z));
+    dragStem.moved = true;
     dragStem.x = x / l;
     dragStem.z = z / l;
     rebuildBouquet();
@@ -826,14 +883,10 @@ resize();
 
 function animate() {
   requestAnimationFrame(animate);
-  const { theta, phi, dist } = view;
-  camera.position.set(
-    dist * Math.sin(phi) * Math.sin(theta),
-    0.55 + dist * Math.cos(phi),
-    dist * Math.sin(phi) * Math.cos(theta)
-  );
-  camera.position.multiplyScalar(camera.aspect < 0.9 ? 1.2 : 1);
-  camera.lookAt(0, 0.55, 0);
+  const { theta, phi } = view;
+  const k = SCALE[state.size], dist = view.dist * (0.25 + 0.75 * k) * (camera.aspect < 0.9 ? 1.25 : 1), mid = 0.45 * k;
+  camera.position.set(dist * Math.sin(phi) * Math.sin(theta), mid + dist * Math.cos(phi), dist * Math.sin(phi) * Math.cos(theta));
+  camera.lookAt(0, mid, 0);
   renderer.render(scene, camera);
 }
 animate();
