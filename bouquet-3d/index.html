@@ -127,7 +127,7 @@ textarea:focus{border-color:var(--olive)}
       <div class="summary-box" id="order-summary"></div>
     </div>
     <div class="panel-footer">
-      <div class="price-total"><small>Total estimado</small><strong id="total-price">S/ 0</strong></div>
+      <div class="price-total"><small>Total estimado</small><strong id="total-price">S/ 0.00</strong></div>
       <button class="cta" id="cta-btn" type="button">Continuar</button>
     </div>
   </aside>
@@ -147,15 +147,15 @@ const MAX_SPREAD_RADIUS = 0.55; // ancho del ramo
 const MAX_GAP = 0.8;            // distancia máxima entre flores (0 a 1)
 
 const SIZES = [
-  { id: "small", name: "Pequeño", max: 6, base: 45, alt: -10 },
-  { id: "medium", name: "Mediano", max: 12, base: 70, alt: 20 },
-  { id: "large", name: "Grande", max: 20, base: 105, alt: 40 },
+  { id: "small", name: "Pequeño", max: 6, base: 15, alt: -10 },
+  { id: "medium", name: "Mediano", max: 12, base: 20, alt: 20 },
+  { id: "large", name: "Grande", max: 20, base: 30, alt: 40 },
 ];
 const SCALE = { small: 0.84, medium: 1, large: 1.22 };
 const FLOWERS = [
-  ["rose", "Rosa", 12], ["tulip", "Tulipán", 14], ["dahlia", "Dalia", 16],
-  ["gerbera", "Gerbera", 11], ["daisy", "Margarita", 10], ["orchid", "Orquídea", 22],
-  ["carnation", "Clavel", 8], ["sunflower", "Girasol", 15], ["lily", "Lirio", 16],
+  ["rose", "Rosa", 7], ["tulip", "Tulipán", 13.5], ["dahlia", "Dalia", 10],
+  ["gerbera", "Gerbera", 8], ["daisy", "Margarita", 6], ["orchid", "Orquídea", 16],
+  ["carnation", "Clavel", 4.5], ["sunflower", "Girasol", 9], ["lily", "Lirio", 11],
 ].map(([id, name, price]) => ({ id, name, price }));
 
 const state = { step: 1, size: "medium", counts: {}, note: "", seed: 1 };
@@ -164,6 +164,7 @@ const getTotalStems = () => Object.values(state.counts).reduce((a, b) => a + b, 
 const getTotalPrice = () =>
   FLOWERS.reduce((sum, f) => sum + (state.counts[f.id] || 0) * f.price, getSize().base);
 
+const soles = (n) => `S/ ${n.toFixed(2)}`;
 const $ = (id) => document.getElementById(id);
 const wrap = $("canvas-wrap");
 const editor = $("editor");
@@ -613,7 +614,7 @@ function renderUI() {
     const qty = state.counts[f.id] || 0;
     return `
     <div class="flower-card">
-      <div class="flower-name">${f.name} <span class="flower-price">S/ ${f.price}</span></div>
+      <div class="flower-name">${f.name} <span class="flower-price">${soles(f.price)}</span></div>
       <div class="qty">
         <button data-dec="${f.id}" ${qty ? "" : "disabled"} type="button">−</button>
         <span>${qty}</span>
@@ -622,17 +623,17 @@ function renderUI() {
     </div>`;
   }).join("");
 
-  $("total-price").textContent = `S/ ${price}`;
+  $("total-price").textContent = soles(price);
   $("cta-btn").disabled = !total;
   $("cta-btn").textContent = state.step === 1 ? "Continuar" : "Añadir al carrito";
 
   const lines = FLOWERS.filter((f) => state.counts[f.id] > 0)
-    .map((f) => `<div class="summary-row"><span>${state.counts[f.id]} × ${f.name}</span><span>S/ ${state.counts[f.id] * f.price}</span></div>`)
+    .map((f) => `<div class="summary-row"><span>${state.counts[f.id]} × ${f.name}</span><span>${soles(state.counts[f.id] * f.price)}</span></div>`)
     .join("");
   $("order-summary").innerHTML = `
-    <div class="summary-row"><span>Ramo ${size.name} (envoltorio y lazo)</span><span>S/ ${size.base}</span></div>
+    <div class="summary-row"><span>Ramo ${size.name} (envoltorio y lazo)</span><span>${soles(size.base)}</span></div>
     ${lines}
-    <div class="summary-row total"><span>Total</span><span>S/ ${price}</span></div>`;
+    <div class="summary-row total"><span>Total</span><span>${soles(price)}</span></div>`;
 }
 
 $("size-group").addEventListener("click", (e) => {
