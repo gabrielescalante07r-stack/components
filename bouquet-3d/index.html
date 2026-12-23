@@ -86,8 +86,8 @@ textarea:focus{border-color:var(--olive)}
     </div>
     <div id="canvas-wrap"></div>
     <div class="tools editor" id="editor" hidden>
-      <div class="row"><b>Altura</b><output id="out-h"></output></div>
-      <input type="range" id="ed-h" aria-label="Altura" min="0.8" max="1.3" step="0.01">
+      <div class="row"><b>Altura</b><output id="out-alt"></output></div>
+      <input type="range" id="ed-alt" aria-label="Altura" min="0" max="100" step="1">
       <b>Posición</b>
       <div id="pad"><i id="pad-dot"></i></div>
       <div class="row"><b>Rotación</b><output id="out-rot"></output></div>
@@ -146,9 +146,9 @@ const MAX_SPREAD_RADIUS = 0.55; // ancho del ramo
 const MAX_GAP = 0.8;            // distancia máxima entre flores (0 a 1)
 
 const SIZES = [
-  { id: "small", name: "Pequeño", max: 6, base: 45 },
-  { id: "medium", name: "Mediano", max: 12, base: 70 },
-  { id: "large", name: "Grande", max: 20, base: 105 },
+  { id: "small", name: "Pequeño", max: 6, base: 45, alt: 0 },
+  { id: "medium", name: "Mediano", max: 12, base: 70, alt: 40 },
+  { id: "large", name: "Grande", max: 20, base: 105, alt: 80 },
 ];
 const SCALE = { small: 0.84, medium: 1, large: 1.22 };
 const FLOWERS = [
@@ -322,7 +322,8 @@ function syncStems() {
       stems.push({
         uid: nextUid++, slot, type: f.id,
         x: Math.cos(a) * r, z: Math.sin(a) * r,
-        h: 0.92 + (slot % 3) * 0.11,
+        alt: getSize().alt,        // altura que ve el usuario
+        lift: (slot % 3) * 0.06,   // desnivel natural entre flores
         rot: Math.round((slot * 137.5) % 360),
         tilt: 0,
       });
@@ -355,7 +356,8 @@ function createFlower(type, len, isSelected) {
 function placeFlower(s) {
   const radius = MAX_SPREAD_RADIUS * SCALE[state.size] * spread;
   const dist = Math.hypot(s.x, s.z);
-  const dir = new THREE.Vector3(s.x * radius, (1.62 - 0.34 * dist * dist) * s.h, s.z * radius).sub(BASE);
+  const h = 0.75 + s.alt * 0.007 + s.lift;
+  const dir = new THREE.Vector3(s.x * radius, (1.62 - 0.34 * dist * dist) * h, s.z * radius).sub(BASE);
   const fl = createFlower(s.type, dir.length(), s.uid === selected);
   fl.position.copy(BASE);
   fl.quaternion.setFromUnitVectors(UP, dir.normalize());
@@ -371,9 +373,9 @@ function syncEditor() {
   const s = stems.find((x) => x.uid === selected);
   editor.hidden = !s;
   if (!s) return;
-  for (const k of ["h", "rot", "tilt"]) {
+  for (const k of ["alt", "rot", "tilt"]) {
     $("ed-" + k).value = s[k];
-    $("out-" + k).textContent = k === "h" ? s.h.toFixed(2) : `${Math.round(s[k])}°`;
+    $("out-" + k).textContent = k === "alt" ? s.alt : `${Math.round(s[k])}°`;
   }
   $("pad-dot").style.left = `${(s.x + 1) * 50}%`;
   $("pad-dot").style.top = `${(s.z + 1) * 50}%`;
@@ -476,7 +478,7 @@ wrap.addEventListener("pointercancel", release);
 wrap.addEventListener("wheel", (e) => { e.preventDefault(); zoom(view.dist + e.deltaY * 0.004); }, { passive: false });
 
 // ---------- Editor de flor ----------
-["h", "rot", "tilt"].forEach((k) => $("ed-" + k).addEventListener("input", (e) => {
+["alt", "rot", "tilt"].forEach((k) => $("ed-" + k).addEventListener("input", (e) => {
   const s = stems.find((x) => x.uid === selected);
   if (s) { s[k] = Number(e.target.value); updateStem(s); }
 }));
@@ -575,8 +577,9 @@ function renderUI() {
 
 $("size-group").addEventListener("click", (e) => {
   const btn = e.target.closest("[data-size]");
-  if (!btn) return;
+  if (!btn || btn.dataset.size === state.size) return;
   state.size = btn.dataset.size;
+  stems.forEach((s) => (s.alt = getSize().alt)); // escalonamiento por tamaño
   while (getTotalStems() > getSize().max) {
     state.counts[FLOWERS.find((x) => state.counts[x.id] > 0).id]--;
   }
