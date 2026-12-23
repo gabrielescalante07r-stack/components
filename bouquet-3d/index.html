@@ -81,13 +81,13 @@ textarea:focus{border-color:var(--olive)}
   <div class="stage">
     <div class="stage-brand"><img id="logo" src="logo.svg" alt="Bloomel" onerror="this.style.visibility='hidden'"></div>
     <div class="tools">
-      <label class="row">Apertura <input type="range" id="spread" min="0.6" max="1.3" step="0.05" value="1"></label>
+      <label class="row">Apertura <input type="range" id="spread" min="0" max="100" step="1" value="60"></label>
       <button type="button" class="pill-btn" id="top-view">Vista superior</button>
     </div>
     <div id="canvas-wrap"></div>
     <div class="tools editor" id="editor" hidden>
       <div class="row"><b>Altura</b><output id="out-alt"></output></div>
-      <input type="range" id="ed-alt" aria-label="Altura" min="0" max="100" step="1">
+      <input type="range" id="ed-alt" aria-label="Altura" min="-10" max="100" step="1">
       <b>Posición</b>
       <div id="pad"><i id="pad-dot"></i></div>
       <div class="row"><b>Rotación</b><output id="out-rot"></output></div>
@@ -147,9 +147,9 @@ const MAX_SPREAD_RADIUS = 0.55; // ancho del ramo
 const MAX_GAP = 0.8;            // distancia máxima entre flores (0 a 1)
 
 const SIZES = [
-  { id: "small", name: "Pequeño", max: 6, base: 45, alt: 0 },
-  { id: "medium", name: "Mediano", max: 12, base: 70, alt: 25 },
-  { id: "large", name: "Grande", max: 20, base: 105, alt: 50 },
+  { id: "small", name: "Pequeño", max: 6, base: 45, alt: -10 },
+  { id: "medium", name: "Mediano", max: 12, base: 70, alt: 20 },
+  { id: "large", name: "Grande", max: 20, base: 105, alt: 40 },
 ];
 const SCALE = { small: 0.84, medium: 1, large: 1.22 };
 const FLOWERS = [
@@ -325,7 +325,8 @@ function buildWrap() {
 }
 
 // ---------- Tallos ----------
-let stems = [], nextUid = 1, selected = null, spread = 1;
+const toSpread = (v) => 0.6 + v * 0.007; // slider 0-100 a apertura real
+let stems = [], nextUid = 1, selected = null, spread = toSpread(60);
 const BASE = new THREE.Vector3(0, -0.05, 0);
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -563,7 +564,7 @@ $("ed-del").addEventListener("click", () => {
   rebuildBouquet();
 });
 
-$("spread").addEventListener("input", (e) => { spread = Number(e.target.value); rebuildBouquet(); });
+$("spread").addEventListener("input", (e) => { spread = toSpread(Number(e.target.value)); rebuildBouquet(); });
 $("top-view").addEventListener("click", () => (view.phi = view.phi < 0.3 ? 1.3 : 0.05));
 
 function resize() {
@@ -639,6 +640,8 @@ $("size-group").addEventListener("click", (e) => {
   if (!btn || btn.dataset.size === state.size) return;
   state.size = btn.dataset.size;
   stems.forEach((s) => (s.alt = getSize().alt)); // escalonamiento por tamaño
+  $("spread").value = 60;                          // apertura por defecto
+  spread = toSpread(60);
   while (getTotalStems() > getSize().max) {
     state.counts[FLOWERS.find((x) => state.counts[x.id] > 0).id]--;
   }
