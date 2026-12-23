@@ -139,7 +139,7 @@ import * as THREE from "https://esm.sh/three@0.160.0";
 import { GLTFLoader } from "https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "https://esm.sh/three@0.160.0/examples/jsm/loaders/DRACOLoader.js";
 
-const BASE_URL = "https://cdn.jsdelivr.net/gh/gabrielescalante07r-stack/components@main/models/";
+const BASE_URL = "https://cdn.jsdelivr.net/gh/gabrielescalante07r-stack/components@main/modelsv2/";
 
 // ---------- Ajustes de las flores ----------
 const FLOWER_SIZE = 1.15;       // tamaño de cada flor, igual en los 3 ramos
@@ -232,7 +232,7 @@ draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
 const loader = new GLTFLoader();
 loader.setDRACOLoader(draco);
 
-loader.load(`${BASE_URL}paperwrapped-v1.glb`,
+loader.load(`${BASE_URL}paperwrapped-v2.glb`,
   (gltf) => { wrapModel = normalizeModel(gltf.scene, 2.25); buildWrap(); setBadge(); },
   undefined,
   () => { setBadge(); showToast("No se pudo cargar el envoltorio"); }
@@ -245,7 +245,7 @@ function ensureFlowerLoaded(id) {
   setBadge(`Cargando ${name}…`);
   const done = () => { LOADING.delete(id); if (!LOADING.size) setBadge(); };
 
-  loader.load(`${BASE_URL}${id}-v1.glb`,
+  loader.load(`${BASE_URL}${id}-v2.glb`,
     (gltf) => {
       MODELS[id] = normalizeModel(gltf.scene, 1);
       MODELS[id].traverse((o) => { if (o.isMesh) o.material.onBeforeCompile = clipToPaper; });
