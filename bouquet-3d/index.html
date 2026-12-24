@@ -113,6 +113,18 @@ button.pill-btn{background:linear-gradient(#4C531C,#4C531C) left/0% 100% no-repe
 button.cta:active:not(:disabled),button.wa:active,button.pill-btn:active{transform:scale(.97)}
 button.cta:focus-visible,button.wa:focus-visible,button.pill-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){button,button::before,button::after{transition:none!important}}
+/* ---------- Diseño final de flecha y WhatsApp ---------- */
+button.cta{min-height:52px;padding:0 56px 0 20px;font-size:14px}
+button.cta::before{clip-path:circle(21px at calc(100% - 26px) 50%)}
+button.cta::after{content:"";right:16px;width:20px;height:20px;background:var(--olive);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat}
+button.wa{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 20px;background:#25D366;border:1px solid #25D366;color:#fff;font-size:14px;font-weight:600;transition:background-color .25s,transform .2s,box-shadow .2s}
+button.wa::before,button.wa::after{content:none}
+button.wa svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (hover:hover){
+  button.cta:hover:not(:disabled)::before{clip-path:circle(150% at calc(100% - 26px) 50%)}
+  button.cta:hover:not(:disabled)::after{right:12px}
+  button.wa:hover{background:#1FBD59;border-color:#1FBD59;color:#fff;transform:translateY(-2px);box-shadow:0 8px 18px rgba(37,211,102,.35)}
+}
 </style>
 </head>
 <body>
@@ -174,7 +186,7 @@ button.cta:focus-visible,button.wa:focus-visible,button.pill-btn:focus-visible{o
     <div class="panel-footer">
       <div class="price-total"><small>Total estimado</small><strong id="total-price">S/ 0.00</strong></div>
       <button class="cta" id="cta-btn" type="button">Continuar</button>
-      <button class="wa" id="wa-btn" type="button">Conversemos sobre tu ramo</button>
+      <button class="wa" id="wa-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.65-4.9A9 9 0 1 1 8 19.4L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg>Conversemos sobre tu ramo</button>
       <p class="notice">Cada creación merece su tiempo. Agenda tu pedido con anticipación.</p>
     </div>
   </aside>
