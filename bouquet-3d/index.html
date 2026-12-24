@@ -89,6 +89,30 @@ textarea:focus{border-color:var(--olive)}
   .editor{top:auto;left:8px;right:auto;bottom:64px}
   .row input{width:80px}
 }
+/* ---------- Botones con relleno y flecha ---------- */
+button.cta,button.wa{position:relative;isolation:isolate;overflow:hidden;min-height:46px;padding:12px 46px;letter-spacing:.03em;transition:color .35s,transform .2s}
+button.cta::before,button.wa::before{content:"";position:absolute;inset:0;z-index:-1;clip-path:circle(17px at calc(100% - 23px) 50%);transition:clip-path .55s cubic-bezier(.65,0,.25,1)}
+button.cta::after,button.wa::after{content:"→";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:15px;transition:color .35s,right .35s}
+button.cta{background:var(--olive);color:#FAF8F3}
+button.cta::before{background:#FAF8F3}
+button.cta::after{color:var(--olive)}
+button.wa{background:transparent;color:var(--olive)}
+button.wa::before{background:var(--olive)}
+button.wa::after{color:#FAF8F3}
+button.pill-btn{background:linear-gradient(#4C531C,#4C531C) left/0% 100% no-repeat var(--olive);transition:background-size .4s ease,transform .2s,box-shadow .2s}
+.qty button{transition:transform .2s,background-color .2s}
+@media (hover:hover){
+  button.cta:hover:not(:disabled){background:var(--olive);border-color:var(--olive);color:var(--olive)}
+  button.wa:hover{background:transparent;color:#FAF8F3}
+  button.cta:hover:not(:disabled)::before,button.wa:hover::before{clip-path:circle(150% at calc(100% - 23px) 50%)}
+  button.cta:hover:not(:disabled)::after,button.wa:hover::after{right:12px}
+  button.wa:hover::after{color:#FAF8F3}
+  button.pill-btn:hover{background:linear-gradient(#4C531C,#4C531C) left/100% 100% no-repeat var(--olive);transform:translateY(-2px);box-shadow:0 6px 14px rgba(43,38,35,.18)}
+  .qty button:hover:not(:disabled){transform:scale(1.12)}
+}
+button.cta:active:not(:disabled),button.wa:active,button.pill-btn:active{transform:scale(.97)}
+button.cta:focus-visible,button.wa:focus-visible,button.pill-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){button,button::before,button::after{transition:none!important}}
 </style>
 </head>
 <body>
