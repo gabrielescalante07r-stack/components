@@ -238,7 +238,7 @@ draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
 const loader = new GLTFLoader();
 loader.setDRACOLoader(draco);
 
-loader.load(`${BASE_URL}paperwrapped-v2.glb`,
+loader.load("https://cdn.jsdelivr.net/gh/gabrielescalante07r-stack/components@main/models/paperwrapped-v1.glb",
   (gltf) => { wrapModel = normalizeModel(gltf.scene, 2.25); buildWrap(); setBadge(); },
   undefined,
   () => { setBadge(); showToast("No se pudo cargar el envoltorio"); }
