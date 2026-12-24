@@ -73,6 +73,11 @@ textarea:focus{border-color:var(--olive)}
 .wa{width:100%;background:#fff;color:var(--olive);border:1px solid var(--olive);border-radius:999px;padding:11px;font:500 13px 'Poppins',sans-serif;cursor:pointer}
 .wa:hover{background:var(--bg)}
 .notice{width:100%;text-align:center;font-size:11px;color:var(--muted)}
+.colors{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 4px}
+.color{background:none;border:0;cursor:pointer;font:11px/1.25 'Poppins',sans-serif;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px}
+.color i{width:36px;height:36px;border-radius:50%;border:1px solid var(--border)}
+.color[aria-pressed="true"]{color:var(--ink);font-weight:600}
+.color[aria-pressed="true"] i{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--olive)}
 @media (max-width:820px){
   .stage-brand{top:12px;left:12px}
   #logo{width:150px}
@@ -89,7 +94,7 @@ textarea:focus{border-color:var(--olive)}
 <body>
 <div class="app">
   <div class="stage">
-    <div class="stage-brand"><img id="logo" src="https://cdn.jsdelivr.net/gh/gabrielescalante07r-stack/components@main/assets/logo%201.svg" alt="Bloomel" onerror="this.style.visibility='hidden'"></div>
+    <div class="stage-brand"><img id="logo" src="https://cdn.jsdelivr.net/gh/gabrielescalante07r-stack/components@70e43f4/assets/logo%201.svg" alt="Bloomel" onerror="this.style.visibility='hidden'"></div>
     <div class="tools">
       <label class="row">Apertura <input type="range" id="spread" min="0" max="100" step="1" value="60"></label>
       <button type="button" class="pill-btn" id="top-view">Vista superior</button>
@@ -116,7 +121,7 @@ textarea:focus{border-color:var(--olive)}
   <aside class="panel">
     <div class="steps">
       <button class="step-tab active" data-step="1" type="button">1. Flores</button>
-      <button class="step-tab" data-step="2" type="button">2. Dedicatoria</button>
+      <button class="step-tab" data-step="2" type="button">2. Detalles</button>
     </div>
     <div class="panel-body" id="step-1">
       <h2 class="section-title">Arma tu ramo</h2>
@@ -134,6 +139,9 @@ textarea:focus{border-color:var(--olive)}
       <h2 class="section-title">Dedicatoria</h2>
       <p class="section-sub">Opcional. Escribe el mensaje que irá impreso en nuestra tarjeta.</p>
       <textarea id="card-note" maxlength="240" placeholder="Ej: Feliz día, con todo mi cariño..."></textarea>
+      <div class="label" style="margin-top:18px"><span>Colores preferidos</span><span id="color-count">0 / 5</span></div>
+      <p class="section-sub">Elige hasta 5. Los usaremos como referencia al armar tu ramo real; la vista 3D no cambia.</p>
+      <div class="colors" id="color-list"></div>
       <div class="label" style="margin-top:18px">Detalles adicionales</div>
       <p class="section-sub">Solo para nosotros, no se imprime en la tarjeta.</p>
       <textarea id="details" maxlength="500" placeholder="Cuéntanos qué tienes en mente, colores preferidos o fecha de entrega..."></textarea>
@@ -177,7 +185,7 @@ const FLOWERS = [
   ["carnation", "Clavel", 4.5], ["sunflower", "Girasol", 9], ["lily", "Lirio", 11],
 ].map(([id, name, price]) => ({ id, name, price }));
 
-const state = { step: 1, size: "medium", counts: {}, note: "", details: "", seed: 1 };
+const state = { step: 1, size: "medium", counts: {}, note: "", details: "", colors: [], seed: 1 };
 const getSize = () => SIZES.find((s) => s.id === state.size);
 const getTotalStems = () => Object.values(state.counts).reduce((a, b) => a + b, 0);
 const getTotalPrice = () =>
@@ -695,6 +703,25 @@ $("btn-arrange").addEventListener("click", () => { state.seed++; stems = []; reb
 $("btn-clear").addEventListener("click", () => { state.counts = {}; stems = []; renderUI(); rebuildBouquet(); });
 $("card-note").addEventListener("input", (e) => (state.note = e.target.value));
 
+// ---------- Colores preferidos (solo referencia, no tiñen el 3D) ----------
+const COLORS = [
+  ["Blanco", "#FFFFFF"], ["Rosa pastel", "#F0BBCB"], ["Blush", "#E8C6BE"], ["Durazno", "#F4C3A4"], ["Coral suave", "#EDA89B"],
+  ["Amarillo suave", "#F3E19B"], ["Verde salvia", "#B4C6A8"], ["Celeste", "#B6D8EA"], ["Lavanda", "#D0C3E6"], ["Lila", "#BFA6D8"],
+];
+$("color-list").innerHTML = COLORS.map(([name, hex]) =>
+  `<button type="button" class="color" data-color="${name}" aria-pressed="false"><i style="background:${hex}"></i>${name}</button>`
+).join("");
+$("color-list").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-color]");
+  if (!btn) return;
+  const name = btn.dataset.color;
+  if (state.colors.includes(name)) state.colors = state.colors.filter((c) => c !== name);
+  else if (state.colors.length < 5) state.colors.push(name);
+  else return showToast("Puedes elegir hasta 5 colores");
+  btn.setAttribute("aria-pressed", state.colors.includes(name));
+  $("color-count").textContent = `${state.colors.length} / 5`;
+});
+
 $("details").addEventListener("input", (e) => (state.details = e.target.value));
 
 $("wa-btn").addEventListener("click", () => {
@@ -707,6 +734,7 @@ $("wa-btn").addEventListener("click", () => {
     `Tamaño: ${size.name} (${size.cm} cm de ancho)`,
     flowers.length ? `Flores:\n${flowers.join("\n")}` : "Flores: por definir",
     state.note.trim() && `Dedicatoria: ${state.note.trim()}`,
+    state.colors.length && `Colores preferidos: ${state.colors.join(", ")}`,
     state.details.trim() && `Detalles: ${state.details.trim()}`,
     flowers.length && `Total estimado: ${soles(getTotalPrice())}`,
   ].filter(Boolean).join("\n");
@@ -717,7 +745,7 @@ $("cta-btn").addEventListener("click", () => {
   if (state.step === 1) return setStep(2);
   window.parent?.postMessage({
     type: "BLOOMEL_ADD_TO_CART",
-    size: state.size, counts: state.counts, note: state.note, details: state.details,
+    size: state.size, counts: state.counts, note: state.note, details: state.details, colors: state.colors,
     stems, totalPrice: getTotalPrice(),
   }, "*");
   showToast("Ramo listo para añadir al carrito");
