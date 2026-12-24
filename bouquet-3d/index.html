@@ -707,6 +707,8 @@ $("card-note").addEventListener("input", (e) => (state.note = e.target.value));
 const COLORS = [
   ["Blanco", "#FFFFFF"], ["Rosa pastel", "#F0BBCB"], ["Blush", "#E8C6BE"], ["Durazno", "#F4C3A4"], ["Coral suave", "#EDA89B"],
   ["Amarillo suave", "#F3E19B"], ["Verde salvia", "#B4C6A8"], ["Celeste", "#B6D8EA"], ["Lavanda", "#D0C3E6"], ["Lila", "#BFA6D8"],
+  ["Fucsia", "#D6336C"], ["Rojo", "#B71834"], ["Vino", "#751B33"], ["Naranja", "#E87427"], ["Amarillo", "#F2BE22"],
+  ["Azul", "#305CA8"], ["Negro", "#222222"], ["Rosa viejo", "#CA8D9D"], ["Crema", "#E8DDC5"], ["Verde oliva", "#848B55"],
 ];
 $("color-list").innerHTML = COLORS.map(([name, hex]) =>
   `<button type="button" class="color" data-color="${name}" aria-pressed="false"><i style="background:${hex}"></i>${name}</button>`
